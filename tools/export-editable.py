@@ -48,7 +48,7 @@ for variant in ["universal","parallel"]:
     n=sum(f.read_bytes().count(b'.end method') for f in files)
     print(variant,len(files),n)
     assert len(files)==5568 and n==34804
-assert len(list(main.rglob("*.so")))==22 and len(list(main.rglob("*.glsl")))==6
+assert len(list((main/"jniLibs").rglob("*.so")))==22 and len(list((main/"assets/anime4k").glob("*.glsl")))==6
 for f in dst.rglob('*'):
     assert not f.is_symlink() and f.suffix.lower() not in ('.apk','.dex','.jks','.p12','.keystore','.arsc')
     if f.suffix=='.smali' and re.search(rb'(?:gh[pousr]_[A-Za-z0-9]{32,}|github_pat_[A-Za-z0-9_]{40,}|AIza[\w-]{35}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----)',f.read_bytes()):
