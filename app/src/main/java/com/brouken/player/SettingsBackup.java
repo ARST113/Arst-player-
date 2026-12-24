@@ -18,13 +18,14 @@ final class SettingsBackup {
         app=c.getApplicationContext();
         allowed=new HashSet<>(keys);
         Collections.addAll(allowed,"anime4k","controlsMs","textPercent","textShift","secondAbove",
-                "repeatPlaylist","shufflePlaylist","rewindSeconds","pauseLimit","audioSpectrum","arx_eq_enabled","keepRate","savedRate","autoNextFilter","forgetText","passthroughExclusions");
+                "repeatPlaylist","shufflePlaylist","rewindSeconds","pauseLimit","audioSpectrum","arx_eq_enabled","keepRate","savedRate","autoNextFilter","forgetText","passthroughExclusions",
+                "arxDimOpacity","arxDimMinutes","arxMusicResume","arxResumeSeconds","arxLatchSpeed");
     }
     private boolean allow(String group,String key) {
         switch(group) {
             case "settings": return allowed.contains(key)||key.matches("arx_eq_band_[0-9]{1,2}");
             case "more_menu": return key.equals("hidden")||key.equals("order");
-            case "library": return key.equals("sort")||key.equals("kind");
+            case "library": return key.equals("sort")||key.equals("kind")||key.equals("doubleBack");
             case "favorites": return key.equals("list");
             case "network_places": return key.equals("places")||key.startsWith("secret\t");
             case "indexers": return key.matches("base[12]|secret[12]|provider");

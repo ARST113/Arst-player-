@@ -685,7 +685,7 @@ public class Utils {
         // poster that already holds the right frame is a blank row for as long as the decode takes.
         // Asked here so nobody has to remember to ask it.
         final Uri wanted = artwork != null ? artwork : media;
-        final String key = (wanted == null ? "" : wanted.toString()) + " " + glyphRes;
+        final String key = (wanted == null ? "" : wanted.toString()) + "\0" + glyphRes;
         if (key.equals(box.getTag())) {
             return;
         }
@@ -710,6 +710,10 @@ public class Utils {
         backdrop.setImageDrawable(null);
         backdrop.setVisibility(View.GONE);
 
+        if (artwork==null && media!=null && MediaFiles.audio(media.getLastPathSegment())) {
+            AlbumCovers.bind(box,media,key);
+            return;
+        }
         final Uri source = artwork != null ? artwork : frameSource(media);
         if (source == null) {
             poster.setVisibility(View.GONE);

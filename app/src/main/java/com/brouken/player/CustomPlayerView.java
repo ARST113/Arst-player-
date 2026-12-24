@@ -71,6 +71,8 @@ public class CustomPlayerView extends PlayerView implements GestureDetector.OnGe
     private static final float SPEED_STEP_DP = 40.f;
     private static final long REWIND_TICK_MS = 100;
     private boolean speedBoostActive = false;
+    private float holdOriginY;
+    private boolean canLatchSpeed, latchSpeed;
     private float speedBeforeBoost = 1.f;
     private float boostAnchorX;
     private float holdSpeed = SPEED_BOOST;
@@ -197,7 +199,10 @@ public class CustomPlayerView extends PlayerView implements GestureDetector.OnGe
                         // the ticks round to a keyframe, this one may not (PlayerActivity.seekExact).
                         if (rewinding)
                             PlayerActivity.seekExact(rewindPosition);
-                        requestSpeed(speedBeforeBoost);
+                        if(latchSpeed && !rewinding && ev.getActionMasked()==MotionEvent.ACTION_UP
+                                && getContext() instanceof PlayerActivity)
+                            ((PlayerActivity)getContext()).applySpeed(holdSpeed);
+                        else requestSpeed(speedBeforeBoost);
                     }
                     rewinding = false;
                     if (getContext() instanceof PlayerActivity)
@@ -234,6 +239,14 @@ public class CustomPlayerView extends PlayerView implements GestureDetector.OnGe
         if (speedBoostActive && ev.getActionMasked() == MotionEvent.ACTION_MOVE) {
             if (Prefs.HOLD_SPEED_ADJUST.equals(holdSpeedMode()))
                 updateHoldSpeed(ev.getX());
+            boolean latch=canLatchSpeed && !rewinding && ev.getY()-holdOriginY>Utils.dpToPx(80);
+            if(latch!=latchSpeed) {
+                latchSpeed=latch;
+                if(latch) {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    readout("Сохранить скорость",R.drawable.ic_speed_24dp);
+                } else readout(null,0);
+            }
             return true;
         }
 
@@ -436,6 +449,9 @@ public class CustomPlayerView extends PlayerView implements GestureDetector.OnGe
         speedBoostActive = true;
         isHandledLongPress = true;
         boostAnchorX = motionEvent.getX();
+        holdOriginY=motionEvent.getY();
+        latchSpeed=false;
+        canLatchSpeed=android.preference.PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("arxLatchSpeed",false);
         holdSpeed = SPEED_BOOST;
         rewinding = false;
         requestSpeed(SPEED_BOOST);

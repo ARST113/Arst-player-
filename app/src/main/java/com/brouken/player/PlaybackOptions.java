@@ -1,6 +1,7 @@
 package com.brouken.player;
 
 import android.app.Activity;
+import android.net.Uri;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -46,6 +47,29 @@ final class PlaybackOptions {
             .setNegativeButton(android.R.string.cancel,null).show();
     }
     int anime() { return prefs.getInt("anime4k", 0); }
+    long dimDelay() { return prefs.getInt("arxDimMinutes",1)*60000L; }
+    float dimOpacity() { return prefs.getInt("arxDimOpacity",85)/100f; }
+    int resumeSeconds() { return prefs.getInt("arxResumeSeconds",0); }
+    String resumeMode(Uri uri,String videoMode) {
+        if(uri==null || !MediaFiles.audio(uri.getLastPathSegment())) return videoMode;
+        return new String[]{"never","always","askOpen","askEvery"}[prefs.getInt("arxMusicResume",0)];
+    }
+    void countdown(androidx.appcompat.app.AlertDialog dialog) {
+        int seconds=resumeSeconds();
+        if(seconds<=0) return;
+        android.widget.Button button=dialog.getButton(-1);
+        String label=button.getText().toString();
+        android.os.CountDownTimer timer=new android.os.CountDownTimer(seconds*1000L,500L) {
+            public void onTick(long left) {
+                button.setText(label+" ("+((left+999)/1000)+")");
+            }
+            public void onFinish() { if(dialog.isShowing() && !host.isFinishing()
+                    && dialog.getWindow()!=null && dialog.getWindow().getDecorView().hasWindowFocus()) button.performClick(); }
+        };
+        dialog.setOnDismissListener(d->timer.cancel());
+        dialog.setOnKeyListener((d,key,event)->{timer.cancel();button.setText(label);return false;});
+        timer.start();
+    }
     int timeout() { return prefs.getInt("controlsMs", 3500); }
     float textScale() { return prefs.getInt("textPercent", 100) / 100f; }
     float textShift() { return prefs.getInt("textShift", 0) / 100f; }
@@ -168,11 +192,18 @@ final class PlaybackOptions {
                 () -> player.setShuffleModeEnabled(prefs.getBoolean("shufflePlaylist",false)));
         choice(body,"Автопереход","autoNextFilter",3,new int[]{3,1,2,0},
                 new String[]{"Видео и музыка","Видео","Музыка","Выкл."},update);
+        toggle(body,"Фиксировать скорость движением вниз","arxLatchSpeed",update);
         toggle(body,"Запоминать скорость","keepRate",()->rememberSpeed(player.getPlaybackParameters().speed));
         toggle(body,"Забывать выбор субтитров","forgetText",update);
         body.addView(ArxControlsUi.action(c,"Форматы Passthrough",this::formats));
-        choice(body,"Скрыть управление, с","controlsMs",3500,new int[]{2000,3500,5000,7000,10000,15000},
-                new String[]{"2","3,5","5","7","10","15"},update);
+        choice(body,"Скрыть управление, с","controlsMs",3500,new int[]{100,2000,3000,3500,5000,8000,12000,20000,0},
+                new String[]{"Сразу","2","3","3,5","5","8","12","20","Никогда"},update);
+        choice(body,"Возобновить музыку","arxMusicResume",0,new int[]{0,1,2,3},
+                new String[]{"С начала","Продолжить","Спрашивать при открытии","Для каждого трека"},update);
+        choice(body,"Автоответ «Продолжить», с","arxResumeSeconds",0,new int[]{0,5,10,30},
+                new String[]{"Выкл.","5","10","30"},update);
+        choice(body,"Затемнение при паузе, мин","arxDimMinutes",1,new int[]{1,3,5,10},null,update);
+        choice(body,"Затемнение, %","arxDimOpacity",85,new int[]{25,50,75,85,95,100},null,update);
         choice(body,"Назад после паузы, с","rewindSeconds",0,new int[]{0,5,10,15,30},null,update);
         choice(body,"Минимальная пауза, с","pauseLimit",30,new int[]{0,30,60,300,600},null,update);
         delayControl(body,player.getCurrentMediaItem(),update);

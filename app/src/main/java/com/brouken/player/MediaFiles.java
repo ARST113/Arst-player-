@@ -10,6 +10,14 @@ import java.util.regex.*;
 
 /** Local playlists feed the same clipped MediaItems as API playlists. */
 final class MediaFiles {
+    private static final String LOCAL_SESSION=UUID.randomUUID().toString();
+    static boolean internal(Bundle list) { return list!=null && LOCAL_SESSION.equals(list.getString("arx.local")); }
+    static String positionKey(String uri,long clipMs) {
+        return UUID.nameUUIDFromBytes((uri+"#"+clipMs).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+    }
+    static String contractMode(String mode) {
+        return mode.equals("never") ? "never" : mode.equals("always") ? "always" : "ask_every";
+    }
     private static final Set<String> AUDIO = new HashSet<>(Arrays.asList(
             "mp3","mp2","aac","adts","m4a","m4b","flac","ogg","oga","opus","wav","wave",
             "ac3","eac3","ec3","mka","weba","amr","awb","dts","dtshd","truehd","aif","aiff"));
@@ -98,7 +106,21 @@ final class MediaFiles {
         if(length>300000) throw new IOException("Слишком большой плейлист");
         Bundle list=new Bundle();
         list.putInt("start_index",start);
-        list.putString("resume_mode","never");
+        list.putString("arx.local",LOCAL_SESSION);
+        android.content.SharedPreferences prefs=android.preference.PreferenceManager.getDefaultSharedPreferences(c);
+        boolean music=audio(Uri.parse(items.get(start).getString("uri")).getLastPathSegment());
+        String mode=music ? new String[]{"never","always","askOpen","askEvery"}[prefs.getInt("arxMusicResume",0)]
+                : prefs.getString("resumeMode","askOpen");
+        list.putString("resume_mode",contractMode(mode));
+        list.putBoolean("arx.askOpen",mode.equals("askOpen"));
+        if(!"never".equals(mode)) {
+            android.content.SharedPreferences history=c.getSharedPreferences("folder_positions",0);
+            for(Bundle item:items) {
+                String key=positionKey(item.getString("uri"),item.getLong("clip_start_ms",0));
+                long saved=history.getLong(key,0);
+                if(saved>0) item.putLong("position_ms",saved);
+            }
+        }
         list.putParcelableArray("items",items.toArray(new Bundle[0]));
         return new Intent(Intent.ACTION_VIEW,Uri.parse(items.get(start).getString("uri")))
                 .setClass(c,PlayerActivity.class).putExtra("playlist",list);

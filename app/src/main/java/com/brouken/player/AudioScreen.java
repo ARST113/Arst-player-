@@ -58,14 +58,7 @@ final class AudioScreen extends View {
         if(current!=bytes) {
             art=null; color=0xff203044; current=bytes;
             if(bytes!=null && bytes.length<16777216) images.execute(() -> {
-                BitmapFactory.Options opts=new BitmapFactory.Options();
-                opts.inJustDecodeBounds=true;
-                opts.inSampleSize=1;
-                BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
-                if(opts.outWidth<=0 || opts.outHeight<=0) return;
-                while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>768) opts.inSampleSize*=2;
-                opts.inJustDecodeBounds=false;
-                Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+                Bitmap bitmap=AlbumCovers.decode(bytes,768);
                 if(bitmap==null) return;
                 Bitmap swatch=Bitmap.createScaledBitmap(bitmap,1,1,true);
                 int rgb=swatch.getPixel(0,0);

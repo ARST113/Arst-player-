@@ -93,4 +93,13 @@ public class Java2222Test {
             fail("Damaged backup accepted");
         } catch(javax.crypto.AEADBadTagException expected) { }
     }
+    @Test public void resumeDistinguishesAlbumTracks() {
+        String first=MediaFiles.positionKey("file:///disc.flac",0);
+        assertEquals(first,MediaFiles.positionKey("file:///disc.flac",0));
+        assertFalse(first.equals(MediaFiles.positionKey("file:///disc.flac",180000)));
+        assertFalse(first.equals(MediaFiles.positionKey("file:///other.flac",0)));
+        assertEquals("never",MediaFiles.contractMode("never"));
+        assertEquals("always",MediaFiles.contractMode("always"));
+        assertEquals("ask_every",MediaFiles.contractMode("askEvery"));
+    }
 }

@@ -689,6 +689,10 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
     public boolean onCreateOptionsMenu(final Menu menu) {
         getMenuInflater().inflate(R.menu.browse, menu);
         if (!picker && !subtitles) {
+            if(tv) menu.add("Выход с пульта").setOnMenuItemClickListener(item->{
+                chooseLibraryOption("doubleBack","Выход из браузера","Два нажатия «Назад»","Одно нажатие «Назад»");
+                return true;
+            });
             menu.add("Тип файлов").setOnMenuItemClickListener(item -> {
                 chooseLibraryOption("kind","Тип файлов","Видео, музыка и плейлисты","Видео","Музыка","Плейлисты");
                 return true;
@@ -1944,7 +1948,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
                     showHome();
                     return;
                 }
-                if (tv) {
+                if (tv && getSharedPreferences("library",MODE_PRIVATE).getInt("doubleBack",0)==0) {
                     final long now = SystemClock.elapsedRealtime();
                     if (now - backPressedAt > Utils.BACK_CONFIRM_WINDOW_MS) {
                         backPressedAt = now;

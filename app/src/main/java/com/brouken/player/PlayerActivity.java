@@ -814,7 +814,7 @@ public class PlayerActivity extends Activity {
     private PlaybackOptions playbackOptions;
     private TrackMemory trackMemory;
     private void restoreTextChoices() {
-        if(player==null || apiAccess || !playbackOptions.rememberText()) return;
+        if(player==null || (apiAccess && !librarySession) || !playbackOptions.rememberText()) return;
         trackMemory.apply(player.getCurrentTracks(),(second,group,index,file)->{
             if (file!=null && !Utils.fileExists(this,file)) return;
             if(second) {
@@ -965,9 +965,9 @@ public class PlayerActivity extends Activity {
     // the controller timeout to -1) burnt into a panel for as long as the pause lasts. So the hold comes
     // with a black sheet faded over everything once the pause has stood a minute, and is given up
     // altogether once it has stood two hours: whoever fell asleep does not need the television on.
-    private static final long DIM_DELAY_MS = 60_000L;
+    private Uri resumeConsidered;
     // The timeout itself is user-configurable in 2.1.3 (0/15/30/60/120 minutes).
-    private static final float DIM_ALPHA = 0.85f;
+
     private static final int DIM_IN_MS = 800;
     private static final int DIM_OUT_MS = 300;
     private View dimOverlay;
@@ -1186,6 +1186,7 @@ public class PlayerActivity extends Activity {
     // Native Just+ 2.1.2 playlist session. The official APK reads one nested "playlist" Bundle
     // directly instead of rewriting it into the legacy video_list contract.
     boolean nestedPlaylistSession;
+    private boolean librarySession;
     PendingIntent nestedResultCallback;
     long nestedReportIntervalMs;
     String nestedResumeMode;
@@ -3711,6 +3712,8 @@ public class PlayerActivity extends Activity {
                 mPrefs.updatePosition(startPosition == C.TIME_UNSET ? 0L : startPosition);
                 pendingNestedResumePositionMs = "ask_every".equals(nestedResumeMode)
                         && startPosition > 0 ? startPosition : 0L;
+                if(librarySession && bundle.getBundle(API_NESTED_PLAYLIST).getBoolean("arx.askOpen",false))
+                    nestedResumeMode="ask_open";
             } else if (bundle != null) {
                 intentReturnResult = bundle.getBoolean(API_RETURN_RESULT);
                 if (bundle.containsKey(API_POSITION)) {
@@ -3724,6 +3727,7 @@ public class PlayerActivity extends Activity {
 
     @Override
     protected void onNewIntent(Intent intent) {
+        resumeConsidered=null;
         super.onNewIntent(intent);
 
         if (intent != null) {
@@ -4304,6 +4308,7 @@ public class PlayerActivity extends Activity {
         apiSegments = null;
         apiHeaders = null;
         nestedPlaylistSession = false;
+        librarySession = false;
         nestedResultCallback = null;
         nestedReportIntervalMs = 0L;
         nestedResumeMode = null;
@@ -5603,6 +5608,7 @@ public class PlayerActivity extends Activity {
         }
 
         final PlaylistApi.Playlist model = parsed.playlist;
+        librarySession=MediaFiles.internal(playlist);
         nestedPlaylistSession = true;
         apiAccess = true;
         mPrefs.setPersistent(false);
@@ -8969,7 +8975,7 @@ public class PlayerActivity extends Activity {
                 }
             }
         }
-        if (!apiAccess && playbackOptions.rememberText()) trackMemory.file(false,subtitleUri);
+        if ((!apiAccess || librarySession) && playbackOptions.rememberText()) trackMemory.file(false,subtitleUri);
         paintSubtitle(subtitleUri);
         return true;
     }
@@ -10257,7 +10263,7 @@ public class PlayerActivity extends Activity {
         items.add(new Dialogs.MenuItem(getString(R.string.subtitle_off), null, !textEnabled && !painting,
                 () -> {
                     forcedOnlyManualForItem = true;
-                    if (!apiAccess && playbackOptions.rememberText()) trackMemory.remember(false,null);
+                    if ((!apiAccess || librarySession) && playbackOptions.rememberText()) trackMemory.remember(false,null);
                     rememberNestedViewerSubtitleOff();
                     disableSubtitles();
                 }));
@@ -10297,7 +10303,7 @@ public class PlayerActivity extends Activity {
                                 textEnabled && !painting && group.isTrackSelected(i),
                                 () -> {
                                     forcedOnlyManualForItem = true;
-                                    if (!apiAccess && playbackOptions.rememberText()) trackMemory.remember(false,format);
+                                    if ((!apiAccess || librarySession) && playbackOptions.rememberText()) trackMemory.remember(false,format);
                                     rememberNestedViewerSubtitle(trackGroup, index);
                                     applySubtitle(trackGroup, index);
                                 })));
@@ -11613,7 +11619,7 @@ public class PlayerActivity extends Activity {
      * {@link #autoFillSecondarySubtitle()} stops having an opinion about it.
      */
     private void chooseSecondarySubtitle(Uri uri) {
-        if (!apiAccess && playbackOptions.rememberText()) trackMemory.file(true,uri);
+        if ((!apiAccess || librarySession) && playbackOptions.rememberText()) trackMemory.file(true,uri);
         secondaryChoiceMedia = mPrefs.mediaUri;
         setSecondarySubtitle(uri);
         if (uri != null) {
@@ -11830,7 +11836,7 @@ public class PlayerActivity extends Activity {
             return;
         }
         secondaryChoiceMedia = mPrefs.mediaUri;
-        if (!apiAccess && playbackOptions.rememberText()) trackMemory.remember(true,format);
+        if ((!apiAccess || librarySession) && playbackOptions.rememberText()) trackMemory.remember(true,format);
         secondaryTrackGroup = mediaGroup;
         secondaryTrackIndex = index;
         setSecondaryTrack(format);
@@ -11957,13 +11963,13 @@ public class PlayerActivity extends Activity {
         showPickerDialog(speedDialog);
     }
 
-    private void applySpeed(float speed) {
+    void applySpeed(float speed) {
         if (player == null) {
             return;
         }
         requestSpeed(speed);
         mPrefs.speed = speed;
-        if (!apiAccess) playbackOptions.rememberSpeed(speed);
+        if (!apiAccess || librarySession) playbackOptions.rememberSpeed(speed);
         updateEndsAt();
     }
 
@@ -13752,8 +13758,16 @@ public class PlayerActivity extends Activity {
         // rather than next to its use below, which the empty state skips: the flag must never outlive this
         // call and suppress the next file the user opens.
         final boolean keepPaused = sourceSwitchKeepPaused;
+        boolean localOpen=haveMedia && !apiAccess && !nestedPlaylistSession && !holdIdle && !keepPaused
+                && !pauseAfterScreenRestart && !mPrefs.mediaUri.equals(resumeConsidered);
+        if(haveMedia) resumeConsidered=mPrefs.mediaUri;
+        final String localMode=playbackOptions.resumeMode(mPrefs.mediaUri,mPrefs.resumeMode);
+        final long initialPosition=haveMedia && !(localOpen && "never".equals(localMode)) ? mPrefs.getPosition():0L;
+        final boolean askLocal=localOpen && initialPosition>0L &&
+                ("askOpen".equals(localMode) || "askEvery".equals(localMode));
+        if(askLocal) play=false;
         final boolean askForInitialNestedResume = nestedPlaylistSession
-                && "ask_every".equals(nestedResumeMode) && pendingNestedResumePositionMs > 0;
+                && ("ask_every".equals(nestedResumeMode) || "ask_open".equals(nestedResumeMode)) && pendingNestedResumePositionMs > 0;
         if (askForInitialNestedResume) {
             play = false;
         }
@@ -14670,9 +14684,9 @@ public class PlayerActivity extends Activity {
                 if (remembered != null && apiPlaylistStartIndex >= 0 && apiPlaylistStartIndex < items.size()) {
                     items.set(apiPlaylistStartIndex, withSubtitle(items.get(apiPlaylistStartIndex), remembered));
                 }
-                player.setMediaItems(items, apiPlaylistStartIndex, mPrefs.getPosition());
+                player.setMediaItems(items, apiPlaylistStartIndex, initialPosition);
             } else {
-                player.setMediaItem(mediaItemBuilder.build(), mPrefs.getPosition());
+                player.setMediaItem(mediaItemBuilder.build(), initialPosition);
             }
 
             try {
@@ -14705,7 +14719,7 @@ public class PlayerActivity extends Activity {
             // for the rebuilds inside one activity, pauseAfterScreenRestart for the one that throws the
             // activity away.
             if (!keepPaused && !pauseAfterScreenRestart && !holdIdle
-                    && !askForInitialNestedResume) {
+                    && !askForInitialNestedResume && !askLocal) {
                 play = true;
             }
             pauseAfterScreenRestart = false;
@@ -14794,6 +14808,11 @@ public class PlayerActivity extends Activity {
             player.prepare();
         }
         liveWatchStartMs = SystemClock.elapsedRealtime();
+        if (askLocal && player!=null) {
+            final int index=player.getCurrentMediaItemIndex();
+            final ExoPlayer current=player;
+            playerView.post(()->{ if(player==current) showNestedResumeChoice(index,initialPosition,true); });
+        }
         if (askForInitialNestedResume && player != null) {
             final long saved = pendingNestedResumePositionMs;
             final int index = player.getCurrentMediaItemIndex();
@@ -15070,6 +15089,17 @@ public class PlayerActivity extends Activity {
     private void rememberEpisodePosition(final int index, final long position) {
         if (apiPlaylistPositions != null && index >= 0 && index < apiPlaylistPositions.length) {
             apiPlaylistPositions[index] = position;
+            if(librarySession && index<apiMediaItems.size()) {
+                MediaItem entry=apiMediaItems.get(index);
+                if(entry.localConfiguration!=null) {
+                    String key=MediaFiles.positionKey(entry.localConfiguration.uri.toString(),entry.clippingConfiguration.startPositionMs);
+                    android.content.SharedPreferences.Editor edit=getSharedPreferences("folder_positions",0).edit();
+                    if(position>0 && (player==null || index!=player.getCurrentMediaItemIndex() ||
+                            player.getPlaybackState()!=Player.STATE_ENDED)) edit.putLong(key,position);
+                    else edit.remove(key);
+                    edit.apply();
+                }
+            }
         }
     }
 
@@ -15091,8 +15121,7 @@ public class PlayerActivity extends Activity {
      */
     /** The official 2.2.1+ playlist ask_resume flag overrides the global resume preference. */
     private void showNestedResumeChoice(final int index, final long saved, final boolean wasPlaying) {
-        if (isFinishing() || isDestroyed() || !nestedPlaylistSession
-                || !"ask_every".equals(nestedResumeMode) || player == null
+        if (isFinishing() || isDestroyed() || player == null
                 || player.getCurrentMediaItemIndex() != index || saved <= 0L) {
             return;
         }
@@ -15128,6 +15157,7 @@ public class PlayerActivity extends Activity {
                     activeNestedResumeDialog = null;
                 })
                 .show();
+        playbackOptions.countdown(activeNestedResumeDialog);
     }
 
     private long savedPlaylistPosition(final int index) {
@@ -15338,6 +15368,10 @@ public class PlayerActivity extends Activity {
 
     public void releasePlayer(boolean save) {
         chapters.read(null,playerView);
+        if (activeNestedResumeDialog!=null) {
+            activeNestedResumeDialog.dismiss();
+            activeNestedResumeDialog=null;
+        }
         if (audioScreen!=null) audioScreen.reset();
         if (player != null) {
             Utils.log("release player" + (save ? ", saving" : ""));
@@ -15634,8 +15668,10 @@ public class PlayerActivity extends Activity {
             if (reason == Player.DISCONTINUITY_REASON_SEEK && oldIndex != newIndex
                     && newPosition.positionMs < 1000
                     && !"never".equals(nestedResumeMode)) {
-                final long saved = savedPlaylistPosition(newIndex);
-                if (saved > 0 && "ask_every".equals(nestedResumeMode) && nestedPlaylistSession) {
+                String choice=playbackOptions.resumeMode(playlistUri(newIndex),mPrefs.resumeMode);
+                final long saved = !apiAccess && "never".equals(choice) ? 0 : savedPlaylistPosition(newIndex);
+                if (saved > 0 && (("ask_every".equals(nestedResumeMode) && nestedPlaylistSession)
+                        || (!apiAccess && "askEvery".equals(choice)))) {
                     final boolean resumePlaying = player.getPlayWhenReady();
                     player.setPlayWhenReady(false);
                     playerView.post(() -> showNestedResumeChoice(newIndex, saved, resumePlaying));
@@ -16105,7 +16141,7 @@ public class PlayerActivity extends Activity {
 
                     matchDisplayMode();
 
-                    if (!apiAccess) mPrefs.speed=playbackOptions.speed(mPrefs.speed);
+                    if (!apiAccess || librarySession) mPrefs.speed=playbackOptions.speed(mPrefs.speed);
                     if (mPrefs.speed <= 0.99f || mPrefs.speed >= 1.01f) {
                         requestSpeed(mPrefs.speed);
                     }
@@ -18146,7 +18182,7 @@ public class PlayerActivity extends Activity {
                     .withEndAction(() -> dimOverlay.setVisibility(View.GONE));
         }
         if (holding && !playing) {
-            playerView.postDelayed(dimRunnable, DIM_DELAY_MS);
+            playerView.postDelayed(dimRunnable, playbackOptions.dimDelay());
         }
         return wasDim;
     }
@@ -18158,7 +18194,7 @@ public class PlayerActivity extends Activity {
         dimOverlay.animate().cancel();
         dimOverlay.setAlpha(0f);
         dimOverlay.setVisibility(View.VISIBLE);
-        dimOverlay.animate().alpha(DIM_ALPHA).setDuration(DIM_IN_MS).withEndAction(null);
+        dimOverlay.animate().alpha(playbackOptions.dimOpacity()).setDuration(DIM_IN_MS).withEndAction(null);
     }
 
     @RequiresApi(api = Build.VERSION_CODES.N)
@@ -19902,7 +19938,7 @@ public class PlayerActivity extends Activity {
         if (playerView == null)
             return;
         playerView.removeCallbacks(hideControllerAction);
-        if (controllerVisibleFully && haveMedia && player != null
+        if (CONTROLLER_TIMEOUT>0 && controllerVisibleFully && haveMedia && player != null
                 && player.getPlaybackState() == Player.STATE_READY && !player.getPlayWhenReady()
                 && !locked && !pickerDialogOpen && !isScrubbing) {
             playerView.postDelayed(hideControllerAction, CONTROLLER_TIMEOUT);
