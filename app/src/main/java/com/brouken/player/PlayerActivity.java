@@ -812,7 +812,9 @@ public class PlayerActivity extends Activity {
     private static final int REQUEST_SETTINGS = 100;
     public static int CONTROLLER_TIMEOUT = 3500;
     private PlaybackOptions playbackOptions;
+        private AudioScreen audioScreen;
     private void updatePlaybackOptions() {
+        if (audioScreen != null) audioScreen.update(player,boostProcessor);
         CONTROLLER_TIMEOUT = playbackOptions.timeout();
         playerView.setControllerShowTimeoutMs(CONTROLLER_TIMEOUT);
         updateSubtitleLayout();
@@ -1737,6 +1739,8 @@ public class PlayerActivity extends Activity {
         dimOverlay = findViewById(R.id.dim_overlay);
         mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         playerView = findViewById(R.id.video_view);
+        audioScreen = new AudioScreen(this);
+        if (playerView.getOverlayFrameLayout()!=null) playerView.getOverlayFrameLayout().addView(audioScreen,-1,-1);
         arxAmbientLight = new ArxAmbientLight(this, playerView.getVideoSurfaceView());
         createStartupSplash();
         // Built with the view rather than with the player: it paints from a file and asks for the
@@ -3275,6 +3279,7 @@ public class PlayerActivity extends Activity {
      */
     @Override
     protected void onDestroy() {
+        if (audioScreen != null) audioScreen.close();
         cancelNestedReportTimer();
         if (arxAmbientLight != null) arxAmbientLight.stop();
         if (!handedOver) {
@@ -15288,6 +15293,7 @@ public class PlayerActivity extends Activity {
     }
 
     public void releasePlayer(boolean save) {
+        if (audioScreen!=null) audioScreen.reset();
         if (player != null) {
             Utils.log("release player" + (save ? ", saving" : ""));
         }
@@ -15427,6 +15433,9 @@ public class PlayerActivity extends Activity {
     }
 
     private class PlayerListener implements Player.Listener {
+        @Override public void onMediaMetadataChanged(androidx.media3.common.MediaMetadata metadata) {
+            audioScreen.update(player,boostProcessor);
+        }
         @Override
         public void onPlaybackParametersChanged(PlaybackParameters parameters) {
             // The sink has the last word on speed, and this is where it says it. Media3 changes speed by
@@ -15599,6 +15608,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onMediaItemTransition(MediaItem mediaItem, int reason) {
+            audioScreen.reset();
             restoreSubtitleTiming(mediaItem);
             pictureAppliedHash = Integer.MIN_VALUE;
             // Disable GPU grading BEFORE a protected episode starts, rather than waiting
@@ -15725,6 +15735,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onTracksChanged(Tracks tracks) {
+            audioScreen.update(player,boostProcessor);
             // Second half of restartPassthroughAudio(): the disable has provably reached the playback thread,
             // so put the audio track type back — rebuilt from the current parameters, not from a snapshot, so
             // a track choice made in between is not clobbered. Returns early: this intermediate selection has
@@ -15829,6 +15840,7 @@ public class PlayerActivity extends Activity {
         // playWhenReady survives both, and a latch armed there would be spent on whatever output comes next.
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
+            audioScreen.invalidate();
             Utils.log("playing=" + isPlaying + (player != null ? " playWhenReady=" + player.getPlayWhenReady()
                     + " state=" + stateName(player.getPlaybackState()) : ""));
             if (nestedPlaylistSession) {

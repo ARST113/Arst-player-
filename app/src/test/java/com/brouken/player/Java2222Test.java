@@ -37,4 +37,49 @@ public class Java2222Test {
             assertEquals(file.getName().contains("Upscale"),passes.get(passes.size()-1).doubleSize);
         }
     }
+    @Test public void cueUsesCdFramesAndSeparateFiles() {
+        List<MediaFiles.Track> tracks=MediaFiles.parse("PERFORMER \"Имена\"\nFILE \"диск один.flac\" WAVE\n"
+            +"TRACK 01 AUDIO\nTITLE \"А\"\nINDEX 01 00:00:00\nTRACK 02 AUDIO\nINDEX 00 04:00:00\n"
+            +"TITLE \"Б\"\nINDEX 01 04:00:15\nFILE 2.wav WAVE\nTRACK 03 AUDIO\nINDEX 01 00:00:00",true);
+        assertEquals(3,tracks.size());
+        assertEquals("Имена — А",tracks.get(0).label);
+        assertEquals(240200L,tracks.get(0).end);
+        assertEquals(tracks.get(0).end,tracks.get(1).start);
+        assertEquals(-1L,tracks.get(1).end);
+    }
+    @Test public void m3uAndHlsAreDistinct() {
+        List<MediaFiles.Track> tracks=MediaFiles.parse("\ufeff#EXTM3U\r\n#EXTINF:42,Name\r\n01.M4B\n02.ogg",false);
+        assertEquals("Name",tracks.get(0).label);
+        assertTrue(MediaFiles.audio(tracks.get(0).path));
+        assertEquals("02.ogg",tracks.get(1).label);
+        assertTrue(MediaFiles.parse("#EXTM3U\n#EXT-X-TARGETDURATION:5\nseg.ts",false).isEmpty());
+        assertFalse(MediaFiles.audio("song.mp3.txt"));
+    }
+    @Test public void playlistReferencesStayInFolder() throws Exception {
+        File dir=java.nio.file.Files.createTempDirectory("playlist").toFile();
+        File album=new File(dir,"album");
+        assertTrue(album.mkdir());
+        File song=new File(album,"01.flac");
+        assertTrue(song.createNewFile());
+        File outside=new File(dir,"other.mp3");
+        assertTrue(outside.createNewFile());
+        assertNull(MediaFiles.local(album,"../other.mp3"));
+        assertEquals(song.getCanonicalFile(),MediaFiles.local(album,"01.flac"));
+        song.delete(); outside.delete(); album.delete(); dir.delete();
+    }
+    @Test public void spectrumPreservesInputAndFindsBand() {
+        AudioSpectrum spectrum=new AudioSpectrum();
+        spectrum.enabled=true;
+        java.nio.ByteBuffer pcm=java.nio.ByteBuffer.allocate(AudioSpectrum.N*4);
+        for(int i=0;i<AudioSpectrum.N;i++) pcm.putFloat((float)Math.sin(2*Math.PI*1000*i/48000));
+        pcm.rewind();
+        spectrum.read(pcm,1,48000,true);
+        assertEquals(0,pcm.position());
+        float[] bands=new float[AudioSpectrum.BARS];
+        spectrum.copy(bands);
+        int peak=0;
+        for(int i=0;i<bands.length;i++) if(bands[i]>bands[peak]) peak=i;
+        assertTrue(bands[peak]>.75f);
+        assertTrue(peak>=20 && peak<=23);
+    }
 }

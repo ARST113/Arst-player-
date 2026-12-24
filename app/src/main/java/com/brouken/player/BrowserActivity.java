@@ -136,6 +136,33 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      * navigation surface, no start page and none of the menu that is not about files.
      */
     private boolean picker;
+    private int mediaKind() {
+        return picker || subtitles ? 1 : getSharedPreferences("library",MODE_PRIVATE).getInt("kind",0);
+    }
+
+    private void orderMedia(List<Item> files) {
+        final int sort=getSharedPreferences("library",MODE_PRIVATE).getInt("sort",0);
+        Collections.sort(files,(a,b) -> {
+            if (sort == 2) {
+                Long left=sizes.get(a.file.getUri().toString()), right=sizes.get(b.file.getUri().toString());
+                int order=Long.compare(right==null?0:right,left==null?0:left);
+                if (order!=0) return order;
+            }
+            return sort==1 ? Utils.compareNatural(b.name,a.name) : Utils.compareNatural(a.name,b.name);
+        });
+    }
+
+    private void chooseLibraryOption(String key,String title,String... options) {
+        android.content.SharedPreferences prefs=getSharedPreferences("library",MODE_PRIVATE);
+        new MaterialAlertDialogBuilder(this).setTitle(title).setSingleChoiceItems(options,prefs.getInt(key,0),
+            (dialog,index) -> {
+                prefs.edit().putInt(key,index).apply();
+                dialog.dismiss();
+                openFolderListing=null;
+                show();
+            }).show();
+    }
+
 
     private Dest dest = Dest.FILES;
     private boolean tv;
@@ -661,6 +688,16 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
     @Override
     public boolean onCreateOptionsMenu(final Menu menu) {
         getMenuInflater().inflate(R.menu.browse, menu);
+        if (!picker && !subtitles) {
+            menu.add("Тип файлов").setOnMenuItemClickListener(item -> {
+                chooseLibraryOption("kind","Тип файлов","Видео, музыка и плейлисты","Видео","Музыка","Плейлисты");
+                return true;
+            });
+            menu.add("Сортировка").setOnMenuItemClickListener(item -> {
+                chooseLibraryOption("sort","Сортировка","По имени","По имени в обратном порядке","Сначала большие");
+                return true;
+            });
+        }
         if (!picker) menu.add("Поиск раздач").setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, TorrentSearchActivity.class));
             return true;
@@ -2096,7 +2133,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
             //
             // Not for a search, which reads the index itself and states its own progress, and not for
             // a network folder, whose listing is a server away and has no local index to wait for.
-            if (searching == null && folder != null
+            if (mediaKind() == 1 && searching == null && folder != null
                     && "file".equals(folder.file.getUri().getScheme())) {
                 videoFolders();
             }
@@ -2350,7 +2387,8 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
         // already on screen; a row that vanishes under a thumb is worse than a folder that turns out
         // to be empty.
         final Map<String, long[]> withVideos = videoFolders;
-        final boolean hideEmpty = withVideos != null && withVideos.containsKey(pathOf(folder));
+        final int kind=mediaKind();
+        final boolean hideEmpty = kind==1 && withVideos != null && withVideos.containsKey(pathOf(folder));
         // Both read once for the folder rather than per entry: the loop below runs five thousand
         // times in a camera roll, and neither answer can change while it does.
         final boolean showHidden = Prefs.showHiddenFiles(this);
@@ -2408,7 +2446,9 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
             // there is, and it is free, because it arrived with the listing.
             final boolean playable = subtitles
                     ? SubtitleUtils.hasSubtitleExtension(name.toLowerCase())
-                    : local ? Utils.hasVideoExtension(name) : SubtitleUtils.isPlayableVideo(file);
+                    : ((kind==0 || kind==2) && MediaFiles.audio(name))
+                      || ((kind==0 || kind==3) && local && MediaFiles.list(name))
+                      || ((kind==0 || kind==1) && (local ? Utils.hasVideoExtension(name) : SubtitleUtils.isPlayableVideo(file)));
             if (playable) {
                 files.add(new Item(name, file, false, false));
                 // Asked here, on the thread that is already reading this folder, rather than on the
@@ -2421,7 +2461,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
             }
         }
         Collections.sort(folders, (a, b) -> Utils.compareNatural(a.name, b.name));
-        Collections.sort(files, (a, b) -> Utils.compareNatural(a.name, b.name));
+        orderMedia(files);
         folders.addAll(files);
         return folders;
     }
@@ -2438,6 +2478,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      * @return the rows, or null when the index knows nothing of this folder
      */
     private List<Item> indexedContents(final String path) {
+        if (mediaKind()!=1) return null;
         final Map<String, long[]> known = videoFolders;
         if (known == null || path == null || !known.containsKey(path)) {
             return null;
@@ -2522,7 +2563,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
             return null;
         }
         Collections.sort(folders, (a, b) -> Utils.compareNatural(a.name, b.name));
-        Collections.sort(files, (a, b) -> Utils.compareNatural(a.name, b.name));
+        orderMedia(files);
         folders.addAll(files);
         return folders;
     }
@@ -2649,18 +2690,27 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
     private List<Item> matches(final DocumentFile folder, final String text) {
         final List<Item> found = new ArrayList<>();
         final String needle = text.toLowerCase();
-        // Over the network the index has nothing to say - MediaStore knows this device and nothing
-        // else - so the search is of the folder standing open, by name, and of nothing below it.
-        //
-        // Going down was built and measured against a real server and taken back out: a request per
-        // folder is tens of seconds on a library of any size, and no budget or thread count makes an
-        // answer that arrives after a minute feel like a search. The folder standing open is the one
-        // listing that is already in hand, so this costs nothing at all - and the page says which
-        // folder it looked in, so an empty answer is not mistaken for "the server has no such file".
-        if (folder instanceof NetworkDocumentFile) {
-            for (final Item row : rowsOf(folder)) {
-                if (row.name.toLowerCase().contains(needle)) {
-                    found.add(row);
+        if (folder != null && (folder instanceof NetworkDocumentFile || mediaKind()!=1)) {
+            String scheme=folder.getUri().getScheme();
+            boolean network=folder instanceof NetworkDocumentFile;
+            boolean descend=!network || SmbSessions.SCHEME.equals(scheme)
+                    || DavFiles.SCHEME.equals(scheme) || DavFiles.SCHEME_SECURE.equals(scheme);
+            java.util.ArrayDeque<DocumentFile> pending = new java.util.ArrayDeque<>();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            pending.add(folder);
+            while (!pending.isEmpty() && seen.size()<(network?512:10000) && found.size()<2000) {
+                if (Thread.currentThread().isInterrupted()) break;
+                DocumentFile dir=pending.remove();
+                String key=dir.getUri().toString();
+                if (!network && "file".equals(scheme)) {
+                    try { key=new java.io.File(dir.getUri().getPath()).getCanonicalPath(); }
+                    catch(java.io.IOException e){ continue; }
+                }
+                if (!seen.add(key)) continue;
+                for (Item row : dir==folder ? rowsOf(dir) : contentsOf(dir)) {
+                    if (Thread.currentThread().isInterrupted()) return found;
+                    if (row.name.toLowerCase().contains(needle)) found.add(row);
+                    if (descend && row.folder && pending.size()<10000) pending.add(row.file);
                 }
             }
             return found;
@@ -2926,7 +2976,31 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      * no arrangement of any kind. Which is the structure that was wanted all along, and the reason a
      * pick after the first needs none of the machinery the first one does.
      */
-    private void chose(final DocumentFile file) {
+    private void chose(final DocumentFile file, String name) {
+        if (!picker && !subtitles && MediaFiles.list(name) && "file".equals(file.getUri().getScheme())) {
+            readers.execute(() -> {
+                try {
+                    Intent intent=MediaFiles.open(this,new java.io.File(file.getUri().getPath()));
+                    runOnUiThread(() -> { if (!isDestroyed() && !isFinishing()) startActivity(intent); });
+                } catch (Exception e) {
+                    runOnUiThread(() -> android.widget.Toast.makeText(this,"Не удалось открыть плейлист",android.widget.Toast.LENGTH_LONG).show());
+                }
+            });
+            return;
+        }
+        if (!picker && !subtitles && MediaFiles.audio(name)) {
+            List<android.os.Bundle> songs=new ArrayList<>();
+            int start=-1;
+            for (Item row : rows) {
+                if (row.folder || !MediaFiles.audio(row.name)) continue;
+                if (row.file.getUri().equals(file.getUri())) start=songs.size();
+                songs.add(MediaFiles.item(row.file.getUri(),row.name));
+            }
+            try {
+                startActivity(MediaFiles.playlist(this,songs,start));
+                return;
+            } catch (java.io.IOException ignored) { /* Play the selected item alone. */ }
+        }
         if (getCallingActivity() != null) {
             setResult(RESULT_OK, new Intent().setData(file.getUri()));
             finish();
@@ -3314,7 +3388,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
                 if (item.folder) {
                     descend(item);
                 } else {
-                    chose(item.file);
+                    chose(item.file, item.name);
                 }
             });
             // Every row has something to do to it now that any of them can be put aside, and a long

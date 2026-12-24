@@ -15,6 +15,7 @@ import java.nio.ByteBuffer;
  * wraps around into noise instead of clipping, which is exactly what boosting produces.
  */
 class BoostAudioProcessor extends BaseAudioProcessor {
+    final AudioSpectrum spectrum=new AudioSpectrum();
 
     /**
      * Where the centre sits in an interleaved frame, or -1 when this many channels carry no discrete
@@ -143,6 +144,8 @@ class BoostAudioProcessor extends BaseAudioProcessor {
             return;
         }
         // Read once: the gesture can change it while a buffer is being scaled.
+        spectrum.read(inputBuffer,inputAudioFormat.channelCount,inputAudioFormat.sampleRate,
+                inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT);
         final float gain = this.gain;
         final int channelCount = inputAudioFormat.channelCount;
         final float centreGain = this.centreGain;

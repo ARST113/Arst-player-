@@ -115,6 +115,8 @@ final class PlaybackOptions {
         body.addView(ArxControlsUi.caption(c,"Нажмите на параметр для смены значения"));
         choice(body,"Anime4K · SDR","anime4k",0,new int[]{0,1,2,3},
                 new String[]{"Выкл.","Быстро","Качество ×2","Мягко ×2"},update);
+        choice(body,"Спектр музыки","audioSpectrum",1,new int[]{0,1,2,3},
+                new String[]{"Выкл.","Цвет обложки","Радуга","Белый"},update);
         choice(body,"Повтор","repeatPlaylist",0,new int[]{0,1,2},
                 new String[]{"Выкл.","Один файл","Весь список"},
                 () -> player.setRepeatMode(prefs.getInt("repeatPlaylist",0)));
