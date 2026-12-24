@@ -55,8 +55,9 @@ def main():
     require('ArxControlsUi.modeCard(' in ambient
             and 'arx_ambient_motion' in ambient and 'ArxControlsUi.segmented(' in ambient,
             "Ambient mode preview, inline radio choices, hidden Off sliders and 3-way motion match 2.4.11")
-    require("ArxControlsUi.seekBar(ctx,body,100" in ambient,
-            "ambient brightness/reach/response remain functional sliders")
+    require("ArxControlsUi.seekBar(ctx,params,100," in re.sub(r"\s+", "", ambient)
+            and "R.string.arx_picture_brightness, R.string.arx_ambient_reach" in ambient,
+            "brightness and reach use sliders inside the collapsible parameters section")
     equalizer = (java / "ArxEqualizerDialog.java").read_text(encoding="utf-8")
     require("new MaterialSwitch(ctx)" in equalizer,
             "equalizer enablement uses native Material 3 switch")

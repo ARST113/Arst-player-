@@ -18,19 +18,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: bash tools/2222/decode.sh
-      - name: Inventory ARX overlay inputs
-        run: |
-          cd reference/player
-          mkdir -p ../../inventory
-          cp AndroidManifest.xml apktool.yml ../../inventory
-          find res -iname '*launcher*' -o -iname '*banner*' -o -iname '*control_view*'
-          grep -rEn 'api.github.com/repos/just-plus-player|com.justplus.player|JustPlus.Player.apk' smali* | cut -c1-230 | head -80
-          cp -r res/values res/layout res/mipmap-anydpi* ../../inventory/
+      - name: Build, align and verify both ARX identities
+        run: bash tools/2222/package.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: resource-inventory
-          path: inventory/
-          retention-days: 2
-      - name: Rebuild reference resources for compatibility check
-        run: java -jar reference/apktool.jar b reference/player -o reference/check.apk
+          name: ARX-2.22.2-preview
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
