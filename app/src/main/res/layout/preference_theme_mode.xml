@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButtonToggleGroup android:paddingTop="12.0dp" android:paddingBottom="12.0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="16.0dp" android:paddingEnd="16.0dp" app:selectionRequired="true" app:singleSelection="true"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.button.MaterialButton android:id="@id/theme_mode_dark" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/pref_theme_dark" android:layout_weight="1.0" android:paddingStart="4.0dp" android:paddingEnd="4.0dp" style="@style/Widget.JustPlus.Button.Segment" />
+    <com.google.android.material.button.MaterialButton android:id="@id/theme_mode_light" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/pref_theme_light" android:layout_weight="1.0" android:paddingStart="4.0dp" android:paddingEnd="4.0dp" style="@style/Widget.JustPlus.Button.Segment" />
+    <com.google.android.material.button.MaterialButton android:id="@id/theme_mode_system" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/pref_theme_system" android:layout_weight="1.0" android:paddingStart="4.0dp" android:paddingEnd="4.0dp" style="@style/Widget.JustPlus.Button.Segment" />
+</com.google.android.material.button.MaterialButtonToggleGroup>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@drawable/bg_report_card" android:padding="16.0dp" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <TextView android:textAppearance="@style/TextAppearance.Material3.TitleMedium" android:textColor="?colorOnSurface" android:id="@id/reportHeading" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/report_contents" />
+    <TextView android:textAppearance="@style/TextAppearance.Material3.BodyMedium" android:textColor="?colorOnSurfaceVariant" android:id="@id/errorMessage" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dp" />
+    <TextView android:textSize="13.0sp" android:textColor="?colorOnSurface" android:ellipsize="end" android:id="@id/errorDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dp" android:maxLines="@integer/report_summary_lines" android:fontFamily="monospace" />
+    <LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:id="@id/uploadResult" android:background="?selectableItemBackground" android:focusable="false" android:visibility="gone" android:clickable="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dp">
+        <ImageView android:id="@id/qrImage" android:layout_width="@dimen/report_qr_size" android:layout_height="@dimen/report_qr_size" android:scaleType="fitCenter" android:contentDescription="@string/error_qr_description" />
+        <TextView android:textAppearance="@style/TextAppearance.Material3.BodyMedium" android:textColor="?colorPrimary" android:id="@id/uploadUrl" android:focusable="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10.0dp" />
+        <TextView android:textAppearance="@style/TextAppearance.Material3.BodySmall" android:textColor="?colorOnSurfaceVariant" android:gravity="center" android:id="@id/uploadHint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4.0dp" android:text="@string/error_upload_hint" />
+    </LinearLayout>
+    <View android:background="?colorOutlineVariant" android:layout_width="match_parent" android:layout_height="1.0dp" android:layout_marginTop="16.0dp" android:layout_marginBottom="12.0dp" />
+    <TextView android:id="@id/rowDevice" style="@style/ReportRow" />
+    <TextView android:id="@id/rowApp" style="@style/ReportRow" />
+    <TextView android:id="@id/rowPlayer" android:text="@string/report_row_player" style="@style/ReportRow" />
+    <TextView android:id="@id/rowLog" style="@style/ReportRow" />
+    <LinearLayout android:gravity="end" android:orientation="horizontal" android:id="@id/reportActions" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16.0dp">
+        <com.google.android.material.button.MaterialButton android:id="@id/btnCopy" android:layout_width="48.0dp" android:layout_height="48.0dp" android:contentDescription="@string/error_copy" android:layout_marginEnd="8.0dp" app:icon="@drawable/ic_content_copy_24dp" style="@style/Widget.JustPlus.Button.Icon.Outlined" />
+        <com.google.android.material.button.MaterialButton android:id="@id/btnShare" android:layout_width="48.0dp" android:layout_height="48.0dp" android:contentDescription="@string/error_share" android:layout_marginEnd="8.0dp" app:icon="@drawable/ic_share_24dp" style="@style/Widget.JustPlus.Button.Icon.Outlined" />
+        <include layout="@layout/report_upload_button" />
+    </LinearLayout>
+    <TextView android:textAppearance="@style/TextAppearance.Material3.BodySmall" android:textColor="?colorOnSurfaceVariant" android:id="@id/uploadNote" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dp" android:text="@string/error_upload_note" />
+</LinearLayout>

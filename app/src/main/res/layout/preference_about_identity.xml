@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:background="@drawable/bg_app_mark" android:layout_width="64.0dp" android:layout_height="64.0dp">
+        <ImageView android:layout_gravity="center" android:layout_width="42.0dp" android:layout_height="42.0dp" android:src="@drawable/ic_logo_mark" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginStart="16.0dp">
+        <TextView android:textAppearance="?textAppearanceHeadlineSmall" android:textColor="@color/white" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" />
+        <TextView android:textAppearance="?textAppearanceBodyMedium" android:textColor="@color/ink_secondary" android:id="@id/about_version" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4.0dp" />
+    </LinearLayout>
+</LinearLayout>

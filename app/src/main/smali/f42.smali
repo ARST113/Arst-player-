@@ -1,0 +1,180 @@
+.class public abstract Lf42;
+.super Ljava/lang/Object;
+.source "r8-map-id-66ed77af1ca9670555dd8660fb4fe900923b6fc841f13a54a6636fa259970c2a"
+
+
+# instance fields
+.field public final a:Lg42;
+
+.field public b:Z
+
+
+# direct methods
+.method public constructor <init>()V
+    .locals 1
+
+    .line 1
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    .line 2
+    .line 3
+    .line 4
+    new-instance v0, Lg42;
+
+    .line 5
+    .line 6
+    invoke-direct {v0}, Landroid/database/Observable;-><init>()V
+
+    .line 7
+    .line 8
+    .line 9
+    iput-object v0, p0, Lf42;->a:Lg42;
+
+    .line 10
+    .line 11
+    const/4 v0, 0x0
+
+    .line 12
+    iput-boolean v0, p0, Lf42;->b:Z
+
+    .line 13
+    .line 14
+    return-void
+.end method
+
+
+# virtual methods
+.method public abstract a()I
+.end method
+
+.method public b(I)J
+    .locals 0
+
+    .line 1
+    const-wide/16 p0, -0x1
+
+    .line 2
+    .line 3
+    return-wide p0
+.end method
+
+.method public c(I)I
+    .locals 0
+
+    .line 1
+    const/4 p0, 0x0
+
+    .line 2
+    return p0
+.end method
+
+.method public final d()V
+    .locals 0
+
+    .line 1
+    iget-object p0, p0, Lf42;->a:Lg42;
+
+    .line 2
+    .line 3
+    invoke-virtual {p0}, Lg42;->b()V
+
+    .line 4
+    .line 5
+    .line 6
+    return-void
+.end method
+
+.method public abstract e(Lc52;I)V
+.end method
+
+.method public f(Landroid/view/ViewGroup;I)Lc52;
+    .locals 1
+
+    .line 1
+    invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
+
+    .line 2
+    .line 3
+    .line 4
+    move-result-object p0
+
+    .line 5
+    invoke-static {p0}, Landroid/view/LayoutInflater;->from(Landroid/content/Context;)Landroid/view/LayoutInflater;
+
+    .line 6
+    .line 7
+    .line 8
+    move-result-object p0
+
+    .line 9
+    const p2, 0x7f0d0079
+
+    .line 10
+    .line 11
+    .line 12
+    const/4 v0, 0x0
+
+    .line 13
+    invoke-virtual {p0, p2, p1, v0}, Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;
+
+    .line 14
+    .line 15
+    .line 16
+    move-result-object p0
+
+    .line 17
+    check-cast p0, Landroid/widget/TextView;
+
+    .line 18
+    .line 19
+    new-instance p1, Lv93;
+
+    .line 20
+    .line 21
+    invoke-direct {p1, p0}, Lv93;-><init>(Landroid/widget/TextView;)V
+
+    .line 22
+    .line 23
+    .line 24
+    return-object p1
+.end method
+
+.method public final g(Z)V
+    .locals 1
+
+    .line 1
+    iget-object v0, p0, Lf42;->a:Lg42;
+
+    .line 2
+    .line 3
+    invoke-virtual {v0}, Lg42;->a()Z
+
+    .line 4
+    .line 5
+    .line 6
+    move-result v0
+
+    .line 7
+    if-nez v0, :cond_0
+
+    .line 8
+    .line 9
+    iput-boolean p1, p0, Lf42;->b:Z
+
+    .line 10
+    .line 11
+    return-void
+
+    .line 12
+    :cond_0
+    const-string p0, "Cannot change whether this adapter has stable IDs while the adapter has registered observers."
+
+    .line 13
+    .line 14
+    invoke-static {p0}, Lff;->j(Ljava/lang/String;)V
+
+    .line 15
+    .line 16
+    .line 17
+    return-void
+.end method

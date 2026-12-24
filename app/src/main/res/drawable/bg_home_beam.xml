@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector android:height="540.0dp" android:width="960.0dp" android:viewportWidth="960.0" android:viewportHeight="540.0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <path android:fillColor="?accentCard" android:pathData="M960,60 L960,250 L720,540 L520,540 Z" />
+    <path android:fillColor="?accentCardHigh" android:pathData="M960,120 L960,235 L790,540 L680,540 Z" />
+</vector>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/ic_search_24dp" android:id="@id/browse_search" android:title="@string/browse_search" app:actionViewClass="androidx.appcompat.widget.SearchView" app:showAsAction="always|collapseActionView" />
+    <item android:icon="@drawable/ic_star_outline_24dp" android:id="@id/browse_favorite" android:title="@string/browse_favorite_add" app:showAsAction="always" />
+    <item android:icon="@drawable/ic_add_24dp" android:id="@id/browse_add_network" android:title="@string/browse_add_network" app:showAsAction="ifRoom" />
+    <item android:icon="@drawable/ic_tune_24dp" android:id="@id/browse_options" android:title="@string/browse_options" app:showAsAction="always" />
+    <group android:id="@id/browse_group_open">
+        <item android:icon="@drawable/ic_link_24dp" android:id="@id/browse_open_link" android:title="@string/empty_state_link" app:showAsAction="never" />
+        <item android:icon="@drawable/ic_together_24dp" android:id="@id/browse_join_room" android:title="@string/together_join" app:showAsAction="never" />
+    </group>
+    <group android:id="@id/browse_group_list">
+        <item android:icon="@drawable/ic_swap_vert_24dp" android:id="@id/browse_reorder" android:title="@string/browse_places_reorder" app:showAsAction="never" />
+    </group>
+    <group android:id="@id/browse_group_app">
+        <item android:icon="@drawable/ic_settings_24dp" android:id="@id/browse_settings" android:title="@string/pref_title" app:showAsAction="never" />
+    </group>
+    <group android:id="@id/browse_group_exit">
+        <item android:icon="@drawable/ic_close_24dp" android:id="@id/browse_exit" android:title="@string/browse_exit" app:showAsAction="never" />
+    </group>
+</menu>

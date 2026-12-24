@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PreferenceSummaryTextStyle">
+        <item name="android:textAppearance">@style/TextAppearance.JustPlus.Tv.RowSupporting</item>
+    </style>
+    <style name="PreferenceThemeOverlay.JustPlus.Tv" parent="@style/PreferenceThemeOverlay">
+        <item name="preferenceCategoryTitleTextAppearance">@style/TextAppearance.JustPlus.Tv.Category</item>
+    </style>
+    <style name="TextAppearance.JustPlus.Tv.Category" parent="@style/TextAppearance.Material3.TitleSmall">
+        <item name="android:textSize">16.0sp</item>
+    </style>
+    <style name="TextAppearance.JustPlus.Tv.RowSupporting" parent="@style/TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">17.0sp</item>
+    </style>
+    <style name="TextAppearance.JustPlus.Tv.RowTitle" parent="@style/TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">20.0sp</item>
+    </style>
+    <style name="Theme.Settings" parent="@style/BaseTheme.Settings">
+        <item name="android:textAppearanceListItem">@style/TextAppearance.JustPlus.Tv.RowTitle</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.JustPlus.Tv</item>
+    </style>
+    <style name="YTOSecondsTextAppearance">
+        <item name="android:textSize">14.0sp</item>
+        <item name="android:textColor">@android:color/white</item>
+    </style>
+</resources>

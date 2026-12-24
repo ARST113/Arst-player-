@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:id="@id/browse_root" android:layout_width="match_parent" android:layout_height="match_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.navigationrail.NavigationRailView android:id="@id/browse_rail" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="match_parent" android:minWidth="80.0dp" app:contentMarginTop="0.0dp" app:itemTextAppearanceActive="@style/TextAppearance.JustPlus.NavLabel" app:itemTextAppearanceInactive="@style/TextAppearance.JustPlus.NavLabel" app:labelVisibilityMode="labeled" app:menu="@menu/browse_nav" app:paddingBottomSystemWindowInsets="false" app:paddingStartSystemWindowInsets="false" app:paddingTopSystemWindowInsets="false" />
+    <LinearLayout android:orientation="vertical" android:layout_width="0.0dp" android:layout_height="match_parent" android:layout_weight="1.0">
+        <LinearLayout android:orientation="vertical" android:id="@id/browse_header" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.appbar.MaterialToolbar android:id="@id/browse_toolbar" android:layout_width="match_parent" android:layout_height="?actionBarSize" app:titleTextAppearance="@style/TextAppearance.JustPlus.ScreenTitle" />
+        </LinearLayout>
+        <HorizontalScrollView android:id="@id/browse_crumbs_scroll" android:paddingTop="4.0dp" android:paddingBottom="0.0dp" android:visibility="gone" android:scrollbars="none" android:clipToPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/browse_crumbs" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </HorizontalScrollView>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0.0dp" android:layout_weight="1.0">
+            <com.brouken.player.FadingRecyclerView android:id="@id/browse_list" android:paddingTop="28.0dp" android:paddingBottom="28.0dp" android:fadingEdgeLength="28.0dp" android:clipToPadding="false" android:layout_width="match_parent" android:layout_height="match_parent" android:requiresFadingEdge="vertical" />
+            <com.brouken.player.PageBar android:layout_gravity="right" android:id="@id/browse_page_bar" android:visibility="gone" android:layout_width="16.0dp" android:layout_height="match_parent" />
+            <LinearLayout android:gravity="center" android:orientation="vertical" android:id="@id/browse_blank" android:visibility="gone" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingStart="32.0dp" android:paddingEnd="32.0dp">
+                <TextView android:textAppearance="?textAppearanceTitleLarge" android:textColor="?android:textColorPrimary" android:gravity="center" android:id="@id/browse_blank_title" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="8.0dp" />
+                <TextView android:textAppearance="?textAppearanceBodyLarge" android:textColor="?android:textColorSecondary" android:gravity="center" android:id="@id/browse_blank_text" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <LinearLayout android:orientation="horizontal" android:id="@id/browse_blank_tiles" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16.0dp" />
+                <com.google.android.material.button.MaterialButton android:id="@id/browse_blank_action" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20.0dp" android:text="@string/browse_grant_access" />
+            </LinearLayout>
+            <include android:id="@id/browse_home" android:visibility="gone" layout="@layout/browse_home" />
+            <LinearLayout android:orientation="vertical" android:id="@id/browse_skeleton" android:paddingTop="8.0dp" android:visibility="gone" android:clipChildren="false" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="noHideDescendants" />
+        </FrameLayout>
+        <com.google.android.material.bottomnavigation.BottomNavigationView android:id="@id/browse_bar" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" app:itemTextAppearanceActive="@style/TextAppearance.JustPlus.NavLabel" app:itemTextAppearanceInactive="@style/TextAppearance.JustPlus.NavLabel" app:labelVisibilityMode="labeled" app:menu="@menu/browse_nav" />
+    </LinearLayout>
+</LinearLayout>

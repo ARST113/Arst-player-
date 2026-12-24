@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:startColor="#f6c79e" android:endColor="#f8dfc7" android:angle="270.0" android:type="linear" />
+        </shape>
+    </item>
+    <item android:gravity="center|top" android:height="44.0dp" android:width="44.0dp" android:top="26.0dp">
+        <shape android:shape="oval">
+            <solid android:color="#e0685a" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/bg_subtitle_preview_hills" android:top="60.0dp" />
+</layer-list>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:icon="@drawable/ic_star_24dp" android:id="@id/dest_favorites" android:title="@string/nav_favorites" />
+    <item android:icon="@drawable/ic_movie_24dp" android:id="@id/dest_files" android:title="@string/browse_title" />
+    <item android:icon="@drawable/ic_dns_24dp" android:id="@id/dest_network" android:title="@string/nav_network" />
+    <item android:icon="@drawable/ic_live_tv_24dp" android:id="@id/dest_iptv" android:visible="false" android:title="@string/nav_iptv" />
+</menu>

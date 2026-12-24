@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="@drawable/bg_home_beam" android:paddingTop="21.0dp" android:paddingBottom="27.0dp" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingStart="48.0dp" android:paddingEnd="48.0dp"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:textSize="26.0sp" android:textColor="?android:textColorPrimary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_name" android:fontFamily="sans-serif-medium" />
+        <ImageView android:layout_width="32.0dp" android:layout_height="32.0dp" android:src="@drawable/ic_logo_mark" android:importantForAccessibility="no" android:layout_marginStart="12.0dp" />
+        <View android:layout_width="0.0dp" android:layout_height="1.0dp" android:layout_weight="1.0" />
+        <FrameLayout android:background="@drawable/bg_gear_lit" android:layout_width="48.0dp" android:layout_height="48.0dp">
+            <com.google.android.material.button.MaterialButton android:id="@id/home_settings" android:layout_width="48.0dp" android:layout_height="48.0dp" android:insetLeft="0.0dp" android:insetRight="0.0dp" android:contentDescription="@string/pref_title" app:backgroundTint="@android:color/transparent" app:icon="@drawable/ic_settings_24dp" app:iconGravity="textStart" app:iconPadding="0.0dp" app:iconSize="24.0dp" style="@style/Widget.JustPlus.Button.Tonal.Icon" />
+        </FrameLayout>
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16.0dp">
+        <LinearLayout android:orientation="vertical" android:id="@id/home_card_favorites" android:padding="20.0dp" android:focusable="true" android:clickable="true" android:layout_width="180.0dp" android:layout_height="300.0dp">
+            <ImageView android:layout_width="40.0dp" android:layout_height="40.0dp" android:src="@drawable/ic_star_24dp" android:importantForAccessibility="no" app:tint="?colorPrimary" />
+            <View android:layout_width="1.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+            <TextView android:textSize="20.0sp" android:textColor="?android:textColorPrimary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_favorites" android:fontFamily="sans-serif-medium" />
+            <TextView android:textSize="17.0sp" android:textColor="?android:textColorSecondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5.0dp" android:text="@string/home_favorites_caption" />
+        </LinearLayout>
+        <LinearLayout android:orientation="vertical" android:id="@id/home_card_files" android:padding="20.0dp" android:focusable="true" android:clickable="true" android:layout_width="180.0dp" android:layout_height="300.0dp" android:layout_marginStart="16.0dp">
+            <ImageView android:layout_width="40.0dp" android:layout_height="40.0dp" android:src="@drawable/ic_movie_24dp" android:importantForAccessibility="no" app:tint="?colorPrimary" />
+            <View android:layout_width="1.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+            <TextView android:textSize="20.0sp" android:textColor="?android:textColorPrimary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/browse_title" android:fontFamily="sans-serif-medium" />
+            <TextView android:textSize="17.0sp" android:textColor="?android:textColorSecondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5.0dp" android:text="@string/home_files_caption" />
+        </LinearLayout>
+        <LinearLayout android:orientation="vertical" android:id="@id/home_card_network" android:padding="20.0dp" android:focusable="true" android:clickable="true" android:layout_width="180.0dp" android:layout_height="300.0dp" android:layout_marginStart="16.0dp">
+            <ImageView android:layout_width="40.0dp" android:layout_height="40.0dp" android:src="@drawable/ic_dns_24dp" android:importantForAccessibility="no" app:tint="?colorPrimary" />
+            <View android:layout_width="1.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+            <TextView android:textSize="20.0sp" android:textColor="?android:textColorPrimary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_network" android:fontFamily="sans-serif-medium" />
+            <TextView android:textSize="17.0sp" android:textColor="?android:textColorSecondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5.0dp" android:text="@string/home_network_caption" />
+        </LinearLayout>
+        <LinearLayout android:orientation="vertical" android:id="@id/home_card_iptv" android:padding="20.0dp" android:focusable="true" android:visibility="gone" android:clickable="true" android:layout_width="180.0dp" android:layout_height="300.0dp" android:layout_marginStart="16.0dp">
+            <ImageView android:layout_width="40.0dp" android:layout_height="40.0dp" android:src="@drawable/ic_live_tv_24dp" android:importantForAccessibility="no" app:tint="?colorPrimary" />
+            <View android:layout_width="1.0dp" android:layout_height="0.0dp" android:layout_weight="1.0" />
+            <TextView android:textSize="20.0sp" android:textColor="?android:textColorPrimary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_iptv" android:fontFamily="sans-serif-medium" />
+            <TextView android:textSize="17.0sp" android:textColor="?android:textColorSecondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5.0dp" android:text="@string/iptv_title" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20.0dp">
+        <com.google.android.material.button.MaterialButton android:textSize="18.0sp" android:id="@id/home_link" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48.0dp" android:text="@string/empty_state_link" android:fontFamily="sans-serif-medium" android:paddingStart="24.0dp" android:paddingEnd="24.0dp" app:icon="@drawable/ic_link_24dp" app:iconPadding="10.0dp" app:iconSize="24.0dp" style="@style/Widget.JustPlus.Button.Tonal" />
+        <com.google.android.material.button.MaterialButton android:textSize="18.0sp" android:id="@id/home_room" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48.0dp" android:text="@string/together_join" android:fontFamily="sans-serif-medium" android:paddingStart="24.0dp" android:paddingEnd="24.0dp" android:layout_marginStart="16.0dp" app:icon="@drawable/ic_together_24dp" app:iconPadding="10.0dp" app:iconSize="24.0dp" style="@style/Widget.JustPlus.Button.Tonal" />
+    </LinearLayout>
+</LinearLayout>
