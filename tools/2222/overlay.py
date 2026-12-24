@@ -60,6 +60,21 @@ for file in ['ol.smali', 'com/brouken/player/ErrorActivity.smali']:
     swap(root/'smali'/file, 'com.justplus.player@2.22.2 (build 2022002, latestUniversal release, ',
          f'{package}@{version} (build 2022002, {variant} release, ')
 
+# The stock TV implementation moves the button to the bottom at runtime.
+# Change the default in both readers. A user's explicit choice still takes precedence.
+prefs = root/'smali/u02.smali'
+text = prefs.read_text()
+text, count = re.subn(r'("playbackButtons"\s+(?:\.line \d+\s+)*const-string(?:/jumbo)? v\d+, )"plate"',
+                      r'\g<1>"centre"', text)
+if count != 1:
+    raise ValueError('Missing playback button default')
+prefs.write_text(text)
+xml = [f for f in res.glob('xml*/*.xml') if '"playbackButtons"' in f.read_text()]
+if not xml:
+    raise ValueError('Missing playback settings')
+for file in xml:
+    swap(file, 'defaultValue="plate"', 'defaultValue="centre"')
+
 # The dex layout changes during assembly. Never ship stale precompiled profiles.
 for name in ['baseline.prof', 'baseline.profm']:
     (root/'assets/dexopt'/name).unlink(missing_ok=True)
