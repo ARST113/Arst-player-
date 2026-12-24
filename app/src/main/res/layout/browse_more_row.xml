@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:gravity="center_vertical" android:orientation="vertical" android:paddingTop="8.0dp" android:paddingBottom="8.0dp" android:focusable="true" android:clickable="true" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="4.0dp" android:minHeight="72.0dp" android:paddingStart="16.0dp" android:paddingEnd="16.0dp"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <TextView android:textAppearance="?textAppearanceBodyLarge" android:textColor="?colorOnSecondaryContainer" android:id="@id/browse_more_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/browse_search_subfolders" android:fontFamily="sans-serif-medium" />
-    <TextView android:textAppearance="?textAppearanceBodyMedium" android:textColor="?colorOnSecondaryContainer" android:id="@id/browse_more_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dp" android:text="@string/browse_found_here_only" />
-</LinearLayout>

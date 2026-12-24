@@ -1,83 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="ac3_bitrate_entries">
-        <item>768 кбіт/с Dolby Digital Plus</item>
-        <item>640 кбіт/с</item>
-        <item>448 кбіт/с</item>
-    </string-array>
-    <string-array name="audio_sync_entries">
-        <item>-1500 мс</item>
-        <item>-1250 мс</item>
-        <item>-1000 мс</item>
-        <item>-750 мс</item>
-        <item>-500 мс</item>
-        <item>-400 мс</item>
-        <item>-300 мс</item>
-        <item>-250 мс</item>
-        <item>-200 мс</item>
-        <item>-150 мс</item>
-        <item>-100 мс</item>
-        <item>-75 мс</item>
-        <item>-50 мс</item>
-        <item>-25 мс</item>
-        <item>немає</item>
-        <item>+25 мс</item>
-        <item>+50 мс</item>
-        <item>+75 мс</item>
-        <item>+100 мс</item>
-        <item>+150 мс</item>
-        <item>+200 мс</item>
-        <item>+250 мс</item>
-        <item>+300 мс</item>
-        <item>+400 мс</item>
-        <item>+500 мс</item>
-        <item>+750 мс</item>
-        <item>+1000 мс</item>
-        <item>+1250 мс</item>
-        <item>+1500 мс</item>
-    </string-array>
-    <string-array name="autoplay_mode_entries">
-        <item>Відео й музика</item>
-        <item>Лише відео</item>
-        <item>Лише музика</item>
-        <item>Вимкнено</item>
-    </string-array>
+
+  <string-array name="audio_sync_entries">
+    <item>-1500 мс</item>
+    <item>-1250 мс</item>
+    <item>-1000 мс</item>
+    <item>-750 мс</item>
+    <item>-500 мс</item>
+    <item>-400 мс</item>
+    <item>-300 мс</item>
+    <item>-250 мс</item>
+    <item>-200 мс</item>
+    <item>-150 мс</item>
+    <item>-100 мс</item>
+    <item>-75 мс</item>
+    <item>-50 мс</item>
+    <item>-25 мс</item>
+    <item>немає</item>
+    <item>+25 мс</item>
+    <item>+50 мс</item>
+    <item>+75 мс</item>
+    <item>+100 мс</item>
+    <item>+150 мс</item>
+    <item>+200 мс</item>
+    <item>+250 мс</item>
+    <item>+300 мс</item>
+    <item>+400 мс</item>
+    <item>+500 мс</item>
+    <item>+750 мс</item>
+    <item>+1000 мс</item>
+    <item>+1250 мс</item>
+    <item>+1500 мс</item>
+  </string-array>
     <string-array name="back_buffer_entries">
         <item>@string/pref_back_buffer_off</item>
-        <item>5 секунд</item>
-        <item>10 секунд</item>
-        <item>30 секунд</item>
-    </string-array>
-    <string-array name="equalizer_bands">
-        <item>Глибокий бас</item>
-        <item>Бас</item>
-        <item>Верхній бас</item>
-        <item>Теплота</item>
-        <item>Нижня середина</item>
-        <item>Середина</item>
-        <item>Мовлення</item>
-        <item>Чіткість</item>
-        <item>Яскравість</item>
-        <item>Повітря</item>
-    </string-array>
-    <string-array name="exo_controls_playback_speeds">
-        <item>0,25x</item>
-        <item>0,5x</item>
-        <item>0,75x</item>
-        <item>Звичайна</item>
-        <item>1,25x</item>
-        <item>1,5x</item>
-        <item>1,75x</item>
-        <item>2x</item>
-    </string-array>
-    <string-array name="passthrough_mode_entries">
-        <item>Вимкнена</item>
-        <item>Багатоканальні доріжки</item>
-        <item>Багатоканальні і стерео</item>
-    </string-array>
-    <string-array name="surround_encode_entries">
-        <item>Вимкнено</item>
-        <item>"Автоматично (коли вхід не приймає об'ємний PCM)"</item>
-        <item>Завжди (для підключення через S/PDIF)</item>
+        <item>5 с</item>
+        <item>10 с</item>
+        <item>30 с</item>
     </string-array>
 </resources>

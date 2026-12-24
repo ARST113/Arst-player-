@@ -1,250 +1,750 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen
-  xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory app:title="@string/pref_section_interface">
-        <PreferenceScreen app:icon="@drawable/ic_palette_24dp" app:key="appearanceScreen" app:summary="@string/pref_appearance_header_summary" app:title="@string/pref_appearance_header">
+        <PreferenceScreen
+            app:icon="@drawable/ic_palette_24dp"
+            app:key="appearanceScreen"
+            app:summary="@string/pref_appearance_header_summary"
+            app:title="@string/pref_appearance_header">
             <PreferenceCategory app:title="@string/pref_section_language">
-                <Preference app:icon="@drawable/ic_language_24dp" app:key="appLanguage" app:persistent="false" app:title="@string/pref_app_language" />
+                <Preference
+                    app:icon="@drawable/ic_language_24dp"
+                    app:key="appLanguage"
+                    app:persistent="false"
+                    app:title="@string/pref_app_language"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_theme">
-                <Preference app:key="themeMode" app:layout="@layout/preference_theme_mode" app:persistent="false" app:selectable="false" />
-                <Preference app:key="accentTheme" app:layout="@layout/preference_accent" app:persistent="false" app:selectable="false" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="amoledBlack" app:summary="@string/pref_amoled_summary" app:title="@string/pref_amoled" />
+                <Preference
+                    app:key="themeMode"
+                    app:layout="@layout/preference_theme_mode"
+                    app:persistent="false"
+                    app:selectable="false"/>
+                <Preference
+                    app:key="accentTheme"
+                    app:layout="@layout/preference_accent"
+                    app:persistent="false"
+                    app:selectable="false"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="amoledBlack"
+                    app:summary="@string/pref_amoled_summary"
+                    app:title="@string/pref_amoled"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_player">
-                <ListPreference app:defaultValue="logo" app:entries="@array/header_art_entries" app:entryValues="@array/header_art_values" app:key="headerArt" app:title="@string/pref_header_art" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="detailed" app:entries="@array/header_info_entries" app:entryValues="@array/header_info_values" app:key="headerInfo" app:title="@string/pref_header_info" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="roundValueButtons" app:summaryOff="@string/pref_round_values_off" app:summaryOn="@string/pref_round_values_on" app:title="@string/pref_round_values" />
-                <ListPreference app:defaultValue="centre" app:entries="@array/playback_buttons_entries" app:entryValues="@array/playback_buttons_values" app:key="playbackButtons" app:title="@string/pref_playback_buttons" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="every" app:entries="@array/loading_screen_entries" app:entryValues="@array/loading_screen_values" app:key="loadingScreenMode" app:title="@string/pref_loading_screen" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="loadingSpeed" app:summaryOff="@string/pref_loading_speed_off" app:summaryOn="@string/pref_loading_speed_on" app:title="@string/pref_loading_speed" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="timeRemaining" app:summaryOff="@string/pref_time_remaining_off" app:summaryOn="@string/pref_time_remaining_on" app:title="@string/pref_time_remaining" />
-                <ListPreference app:defaultValue="cover" app:entries="@array/audio_bars_entries" app:entryValues="@array/audio_bars_values" app:key="audioBarsMode" app:title="@string/pref_audio_bars" app:useSimpleSummaryProvider="true" />
-            </PreferenceCategory>
-            <PreferenceCategory app:title="@string/pref_section_overlay">
-                <ListPreference app:defaultValue="paused" app:entries="@array/overlay_mode_entries" app:entryValues="@array/overlay_mode_values" app:key="clockMode" app:title="@string/pref_overlay_clock" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="paused" app:entries="@array/overlay_mode_entries" app:entryValues="@array/overlay_mode_values" app:key="endsAtMode" app:title="@string/pref_overlay_ends_at" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="paused" app:entries="@array/overlay_mode_entries" app:entryValues="@array/overlay_mode_values" app:key="liveMode" app:title="@string/pref_overlay_live" app:useSimpleSummaryProvider="true" />
-            </PreferenceCategory>
-            <PreferenceCategory app:title="@string/pref_section_pause_screen">
-                <ListPreference app:defaultValue="1" app:entries="@array/dim_delay_entries" app:entryValues="@array/dim_delay_values" app:key="dimDelayMinutes" app:title="@string/pref_dim_delay" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="85" app:entries="@array/dim_darkness_entries" app:entryValues="@array/dim_darkness_values" app:key="dimDarkness" app:title="@string/pref_dim_darkness" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:entries="@array/keep_awake_entries" app:entryValues="@array/keep_awake_values" app:key="keepAwakeMinutes" app:title="@string/pref_keep_awake_on_pause" />
+                <ListPreference
+                    app:defaultValue="logo"
+                    app:entries="@array/header_art_entries"
+                    app:entryValues="@array/header_art_values"
+                    app:key="headerArt"
+                    app:title="@string/pref_header_art"
+                    app:useSimpleSummaryProvider="true"/>
+                <ListPreference
+                    app:defaultValue="detailed"
+                    app:entries="@array/header_info_entries"
+                    app:entryValues="@array/header_info_values"
+                    app:key="headerInfo"
+                    app:title="@string/pref_header_info"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="roundValueButtons"
+                    app:summaryOff="@string/pref_round_values_off"
+                    app:summaryOn="@string/pref_round_values_on"
+                    app:title="@string/pref_round_values"/>
+                <ListPreference
+                    app:defaultValue="every"
+                    app:entries="@array/loading_screen_entries"
+                    app:entryValues="@array/loading_screen_values"
+                    app:key="loadingScreenMode"
+                    app:title="@string/pref_loading_screen"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:key="loadingSpeed"
+                    app:summary="@string/pref_loading_speed_summary"
+                    app:title="@string/pref_loading_speed"/>
+                <PreferenceCategory app:title="@string/pref_overlay_group">
+                    <ListPreference
+                        app:defaultValue="paused"
+                        app:entries="@array/overlay_mode_entries"
+                        app:entryValues="@array/overlay_mode_values"
+                        app:key="clockOverlayMode"
+                        app:title="@string/pref_overlay_clock"
+                        app:useSimpleSummaryProvider="true"/>
+                    <ListPreference
+                        app:defaultValue="paused"
+                        app:entries="@array/overlay_mode_entries"
+                        app:entryValues="@array/overlay_mode_values"
+                        app:key="endTimeOverlayMode"
+                        app:title="@string/pref_overlay_ends"
+                        app:useSimpleSummaryProvider="true"/>
+                    <ListPreference
+                        app:defaultValue="paused"
+                        app:entries="@array/overlay_mode_entries"
+                        app:entryValues="@array/overlay_mode_values"
+                        app:key="liveOverlayMode"
+                        app:title="@string/pref_overlay_live"
+                        app:useSimpleSummaryProvider="true"/>
+                </PreferenceCategory>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="timeRemaining"
+                    app:summaryOff="@string/pref_time_remaining_off"
+                    app:summaryOn="@string/pref_time_remaining_on"
+                    app:title="@string/pref_time_remaining"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_folder_open_24dp" app:key="browserScreen" app:summary="@string/pref_browser_header_summary" app:title="@string/pref_browser_header">
-            <Preference app:key="allFilesAccess" app:persistent="false" app:title="@string/pref_all_files_access" />
-            <SwitchPreferenceCompat app:defaultValue="false" app:key="showHiddenFiles" app:summaryOff="@string/pref_show_hidden_off" app:summaryOn="@string/pref_show_hidden_on" app:title="@string/pref_show_hidden" />
-            <SwitchPreferenceCompat app:defaultValue="false" app:key="ignoreNoMedia" app:summaryOff="@string/pref_ignore_nomedia_off" app:summaryOn="@string/pref_ignore_nomedia_on" app:title="@string/pref_ignore_nomedia" />
-            <ListPreference app:defaultValue="last" app:entries="@array/browse_startup_entries" app:entryValues="@array/browse_startup_values" app:key="browseStartup" app:title="@string/pref_browse_startup" app:useSimpleSummaryProvider="true" />
-            <SwitchPreferenceCompat app:defaultValue="false" app:key="browseExitTwice" app:summaryOff="@string/pref_browse_exit_twice_off" app:summaryOn="@string/pref_browse_exit_twice_on" app:title="@string/pref_browse_exit_twice" />
-            <ListPreference app:defaultValue="15" app:entries="@array/torrent_search_wait_entries" app:entryValues="@array/torrent_search_wait_values" app:key="torrentSearchWait" app:title="@string/pref_torrent_search_wait" app:useSimpleSummaryProvider="true" />
+        <PreferenceScreen
+            app:icon="@drawable/ic_folder_open_24dp"
+            app:key="browserScreen"
+            app:summary="@string/pref_browser_header_summary"
+            app:title="@string/pref_browser_header">
+            <Preference
+                app:key="allFilesAccess"
+                app:persistent="false"
+                app:title="@string/pref_all_files_access"/>
+            <SwitchPreferenceCompat
+                app:defaultValue="false"
+                app:key="showHiddenFiles"
+                app:summaryOff="@string/pref_show_hidden_off"
+                app:summaryOn="@string/pref_show_hidden_on"
+                app:title="@string/pref_show_hidden"/>
+            <SwitchPreferenceCompat
+                app:defaultValue="false"
+                app:key="ignoreNoMedia"
+                app:summaryOff="@string/pref_ignore_nomedia_off"
+                app:summaryOn="@string/pref_ignore_nomedia_on"
+                app:title="@string/pref_ignore_nomedia"/>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_tune_24dp" app:key="controlsScreen" app:summary="@string/pref_controls_header_summary" app:title="@string/pref_controls_header">
-            <PreferenceCategory app:title="@string/pref_section_controls_panel">
-                <ListPreference app:defaultValue="5" app:entries="@array/controls_hide_entries" app:entryValues="@array/controls_hide_values" app:key="controlsHideSeconds" app:title="@string/pref_controls_hide" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="5" app:entries="@array/controls_hide_paused_entries" app:entryValues="@array/controls_hide_paused_values" app:key="controlsHidePausedSeconds" app:title="@string/pref_controls_hide_paused" app:useSimpleSummaryProvider="true" />
-                <Preference app:key="moreMenuOrder" app:title="@string/pref_more_order" />
-            </PreferenceCategory>
-            <PreferenceCategory app:title="@string/pref_section_gestures">
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="systemVolume" app:summaryOff="@string/pref_system_volume_off" app:summaryOn="@string/pref_system_volume_on" app:title="@string/pref_system_volume" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="disableVolumeBrightnessGestures" app:summaryOff="@string/pref_disable_volume_brightness_gestures_off" app:summaryOn="@string/pref_disable_volume_brightness_gestures_on" app:title="@string/pref_disable_volume_brightness_gestures" />
-                <ListPreference app:defaultValue="adjust" app:entries="@array/hold_speed_entries" app:entryValues="@array/hold_speed_values" app:key="holdSpeedMode" app:title="@string/pref_hold_speed" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="holdSpeedLock" app:summaryOff="@string/pref_hold_speed_lock_off" app:summaryOn="@string/pref_hold_speed_lock_on" app:title="@string/pref_hold_speed_lock" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="twoFingerEpisodes" app:summary="@string/pref_two_finger_episodes_summary" app:title="@string/pref_two_finger_episodes" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="tvSingleBack" app:summaryOff="@string/pref_tv_single_back_off" app:summaryOn="@string/pref_tv_single_back_on" app:title="@string/pref_tv_single_back" />
-            </PreferenceCategory>
-            <PreferenceCategory app:title="@string/pref_section_watching">
-                <ListPreference app:defaultValue="askOpen" app:entries="@array/resume_mode_entries" app:entryValues="@array/resume_mode_values" app:key="resumeMode" app:title="@string/pref_resume_mode" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="never" app:entries="@array/resume_mode_audio_entries" app:entryValues="@array/resume_mode_values" app:key="resumeModeAudio" app:title="@string/pref_resume_mode_audio" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="0" app:entries="@array/resume_auto_entries" app:entryValues="@array/resume_auto_values" app:key="resumeAutoSeconds" app:title="@string/pref_resume_auto" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="0" app:entries="@array/rewind_on_resume_entries" app:entryValues="@array/rewind_on_resume_values" app:key="rewindOnResumeSeconds" app:title="@string/pref_rewind_on_resume" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="0" app:entries="@array/rewind_after_pause_entries" app:entryValues="@array/rewind_after_pause_values" app:key="rewindAfterPauseSeconds" app:title="@string/pref_rewind_after_pause" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="all" app:entries="@array/autoplay_mode_entries" app:entryValues="@array/autoplay_mode_values" app:key="autoplayMode" app:title="@string/pref_autoplay_next" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="askStillWatching" app:summaryOff="@string/pref_still_watching_off" app:summaryOn="@string/pref_still_watching_on" app:title="@string/pref_still_watching" />
-                <ListPreference app:defaultValue="3" app:entries="@array/screen_orientation_entries" app:entryValues="@array/screen_orientation_values" app:key="screenOrientation" app:title="@string/pref_screen_orientation" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="autoPiP" app:summaryOff="@string/pref_auto_pip_off" app:summaryOn="@string/pref_auto_pip_on" app:title="@string/pref_auto_pip" />
-            </PreferenceCategory>
+        <PreferenceScreen
+            app:icon="@drawable/ic_tune_24dp"
+            app:key="controlsScreen"
+            app:summary="@string/pref_controls_header_summary"
+            app:title="@string/pref_controls_header">
+            <SwitchPreferenceCompat
+                app:defaultValue="true"
+                app:key="systemVolume"
+                app:summaryOff="@string/pref_system_volume_off"
+                app:summaryOn="@string/pref_system_volume_on"
+                app:title="@string/pref_system_volume"/>
+            <SwitchPreferenceCompat
+                app:defaultValue="false"
+                app:key="disableVolumeBrightnessGestures"
+                app:summaryOff="@string/pref_disable_volume_brightness_gestures_off"
+                app:summaryOn="@string/pref_disable_volume_brightness_gestures_on"
+                app:title="@string/pref_disable_volume_brightness_gestures"/>
+            <ListPreference
+                app:defaultValue="adjust"
+                app:entries="@array/hold_speed_entries"
+                app:entryValues="@array/hold_speed_values"
+                app:key="holdSpeedMode"
+                app:title="@string/pref_hold_speed"
+                app:useSimpleSummaryProvider="true"/>
+            <SwitchPreferenceCompat
+                app:defaultValue="false"
+                app:key="repeatToggle"
+                app:summary="@string/pref_repeat_toggle_summary"
+                app:title="@string/pref_repeat_toggle"/>
+            <SwitchPreferenceCompat
+                app:defaultValue="false"
+                app:key="tvSingleBack"
+                app:summaryOff="@string/pref_tv_single_back_off"
+                app:summaryOn="@string/pref_tv_single_back_on"
+                app:title="@string/pref_tv_single_back"/>
         </PreferenceScreen>
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/pref_section_playback">
-        <PreferenceScreen app:icon="@drawable/ic_theaters_24dp" app:key="videoScreen" app:summary="@string/pref_video_header_summary" app:title="@string/pref_video_header">
+        <PreferenceScreen
+            app:icon="@drawable/ic_theaters_24dp"
+            app:key="videoScreen"
+            app:summary="@string/pref_video_header_summary"
+            app:title="@string/pref_video_header">
+            <PreferenceCategory app:title="@string/pref_section_watching">
+                <ListPreference
+                    app:defaultValue="askOpen"
+                    app:entries="@array/resume_mode_entries"
+                    app:entryValues="@array/resume_mode_values"
+                    app:key="resumeMode"
+                    app:title="@string/pref_resume_mode"
+                    app:useSimpleSummaryProvider="true"/>
+                <ListPreference
+                    app:defaultValue="3"
+                    app:entries="@array/screen_orientation_entries"
+                    app:entryValues="@array/screen_orientation_values"
+                    app:key="screenOrientation"
+                    app:title="@string/pref_screen_orientation"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="autoPiP"
+                    app:summaryOff="@string/pref_auto_pip_off"
+                    app:summaryOn="@string/pref_auto_pip_on"
+                    app:title="@string/pref_auto_pip"/>
+                <ListPreference
+                    app:entries="@array/keep_awake_entries"
+                    app:entryValues="@array/keep_awake_values"
+                    app:key="keepAwakeMinutes"
+                    app:title="@string/pref_keep_awake_on_pause"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="askStillWatching"
+                    app:summaryOff="@string/pref_still_watching_off"
+                    app:summaryOn="@string/pref_still_watching_on"
+                    app:title="@string/pref_still_watching"/>
+            </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_display">
-                <ListPreference app:defaultValue="off" app:entries="@array/framerate_mode_entries" app:entryValues="@array/framerate_mode_values" app:key="frameRateMode" app:title="@string/pref_framerate_matching" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="displayResolutionMatching" app:summaryOff="@string/pref_resolution_matching_off" app:summaryOn="@string/pref_resolution_matching_on" app:title="@string/pref_resolution_matching" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="frameRateCorrection" app:summary="@string/pref_framerate_correction_summary" app:title="@string/pref_framerate_correction" />
-                <ListPreference app:defaultValue="0" app:entries="@array/mode_switch_pause_entries" app:entryValues="@array/mode_switch_pause_values" app:key="modeSwitchPauseMs" app:title="@string/pref_mode_switch_pause" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="allowSystemFrameRate" app:summaryOff="@string/pref_allow_system_framerate_off" app:summaryOn="@string/pref_allow_system_framerate_on" app:title="@string/pref_allow_system_framerate" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="rawFrameTiming" app:summaryOff="@string/pref_raw_frame_timing_off" app:summaryOn="@string/pref_raw_frame_timing_on" app:title="@string/pref_raw_frame_timing" />
+                <ListPreference
+                    app:defaultValue="legacy"
+                    app:key="arxFrameRateMode"
+                    app:entries="@array/arx_frame_rate_entries"
+                    app:entryValues="@array/arx_frame_rate_values"
+                    app:title="Match display refresh rate"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:dependency="arxFrameRateMode"
+                    app:key="displayResolutionMatching"
+                    app:summaryOff="@string/pref_resolution_matching_off"
+                    app:summaryOn="@string/pref_resolution_matching_on"
+                    app:title="@string/pref_resolution_matching"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:dependency="arxFrameRateMode"
+                    app:key="frameRateCorrection"
+                    app:summary="@string/pref_framerate_correction_summary"
+                    app:title="@string/pref_framerate_correction"/>
+                <ListPreference
+                    app:defaultValue="0"
+                    app:dependency="arxFrameRateMode"
+                    app:entries="@array/mode_switch_pause_entries"
+                    app:entryValues="@array/mode_switch_pause_values"
+                    app:key="modeSwitchPauseMs"
+                    app:title="@string/pref_mode_switch_pause"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:key="allowSystemFrameRate"
+                    app:summaryOff="@string/pref_allow_system_framerate_off"
+                    app:summaryOn="@string/pref_allow_system_framerate_on"
+                    app:title="@string/pref_allow_system_framerate"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_buffer">
-                <ListPreference app:defaultValue="time" app:entries="@array/buffer_mode_entries" app:entryValues="@array/buffer_mode_values" app:key="bufferMode" app:title="@string/pref_buffer_mode" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="5000" app:entries="@array/back_buffer_entries" app:entryValues="@array/back_buffer_values" app:key="backBufferMs" app:summary="@string/pref_back_buffer_summary" app:title="@string/pref_back_buffer" />
+                <ListPreference
+                    app:defaultValue="time"
+                    app:entries="@array/buffer_mode_entries"
+                    app:entryValues="@array/buffer_mode_values"
+                    app:key="bufferMode"
+                    app:title="@string/pref_buffer_mode"
+                    app:useSimpleSummaryProvider="true"/>
+                <ListPreference
+                    app:defaultValue="30"
+                    app:entries="@array/buffer_resume_entries"
+                    app:entryValues="@array/buffer_resume_values"
+                    app:key="bufferResumePercent"
+                    app:summary="@string/pref_buffer_resume_summary"
+                    app:title="@string/pref_buffer_resume"/>
+                <ListPreference
+                    app:defaultValue="5000"
+                    app:entries="@array/back_buffer_entries"
+                    app:entryValues="@array/back_buffer_values"
+                    app:key="backBufferMs"
+                    app:summary="@string/pref_back_buffer_summary"
+                    app:title="@string/pref_back_buffer"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_audiotrack_24dp" app:key="audioScreen" app:summary="@string/pref_audio_header_summary" app:title="@string/pref_audio_header">
+        <PreferenceScreen
+            app:icon="@drawable/ic_audiotrack_24dp"
+            app:key="audioScreen"
+            app:summary="@string/pref_audio_header_summary"
+            app:title="@string/pref_audio_header">
             <PreferenceCategory app:title="@string/pref_section_track">
-                <Preference app:key="languageAudio" app:title="@string/pref_language_audio" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="askPreferAudio" app:summaryOff="@string/pref_ask_prefer_audio_off" app:summaryOn="@string/pref_ask_prefer_audio_on" app:title="@string/pref_ask_prefer_audio" />
-                <Preference app:key="forgetRememberedDubs" app:summary="@string/pref_forget_dubs_summary" app:title="@string/pref_forget_dubs" />
+                <Preference
+                    app:key="languageAudio"
+                    app:title="@string/pref_language_audio"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:key="askPreferAudio"
+                    app:summaryOff="@string/pref_ask_prefer_audio_off"
+                    app:summaryOn="@string/pref_ask_prefer_audio_on"
+                    app:title="@string/pref_ask_prefer_audio"/>
+                <Preference
+                    app:key="forgetRememberedDubs"
+                    app:summary="@string/pref_forget_dubs_summary"
+                    app:title="@string/pref_forget_dubs"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_sound">
-                <ListPreference app:defaultValue="0" app:entries="@array/audio_sync_entries" app:entryValues="@array/audio_sync_values" app:key="audioDelayMs" app:title="@string/pref_audio_sync" app:useSimpleSummaryProvider="true" />
+                <Preference
+                    app:key="arxEqualizer"
+                    app:title="Equalizer · 10 bands"
+                    app:summary="Live tone controls and presets for decoded audio"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="dynamicRange"
+                    app:summaryOff="@string/pref_dynamic_range_off"
+                    app:summaryOn="@string/pref_dynamic_range_on"
+                    app:title="@string/pref_dynamic_range"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="centreBoost"
+                    app:summaryOff="@string/pref_centre_boost_off"
+                    app:summaryOn="@string/pref_centre_boost_on"
+                    app:title="@string/pref_centre_boost"/>
+                <ListPreference
+                    app:defaultValue="0"
+                    app:entries="@array/audio_sync_entries"
+                    app:entryValues="@array/audio_sync_values"
+                    app:key="audioSyncMs"
+                    app:title="@string/pref_audio_sync"
+                    app:useSimpleSummaryProvider="true"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_passthrough">
-                <ListPreference app:defaultValue="off" app:entries="@array/passthrough_mode_entries" app:entryValues="@array/passthrough_mode_values" app:key="audioPassthroughMode" app:title="@string/pref_audio_passthrough" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="audioPassthroughForce" app:summaryOff="@string/pref_audio_passthrough_force_off" app:summaryOn="@string/pref_audio_passthrough_force_on" app:title="@string/pref_audio_passthrough_force" />
-                <ListPreference app:defaultValue="off" app:entries="@array/surround_encode_entries" app:entryValues="@array/surround_encode_values" app:key="audioSurroundEncode" app:title="@string/pref_audio_surround_encode" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="640" app:entries="@array/ac3_bitrate_entries" app:entryValues="@array/ac3_bitrate_values" app:key="audioAc3Bitrate" app:title="@string/pref_audio_ac3_bitrate" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="0" app:entries="@array/audio_sync_entries" app:entryValues="@array/audio_sync_values" app:key="audioPassthroughDelayMs" app:title="@string/pref_audio_sync_passthrough" app:useSimpleSummaryProvider="true" />
-                <Preference app:key="resetRevokedAudioMimes" app:summary="@string/pref_reset_audio_workarounds_summary" app:title="@string/pref_reset_audio_workarounds" />
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="audioPassthrough"
+                    app:summaryOff="@string/pref_audio_passthrough_off"
+                    app:summaryOn="@string/pref_audio_passthrough_on"
+                    app:title="@string/pref_audio_passthrough"/>
+                <ListPreference
+                    app:defaultValue="0"
+                    app:dependency="audioPassthrough"
+                    app:entries="@array/arx_dolby_mode_entries"
+                    app:entryValues="@array/arx_dolby_mode_values"
+                    app:key="arxDolbyEncodeMode"
+                    app:title="Encode multichannel audio to Dolby (experimental)"
+                    app:summary="Requires a Dolby-capable receiver; off by default"
+                    app:useSimpleSummaryProvider="true"/>
+                <ListPreference
+                    app:defaultValue="640000"
+                    app:dependency="audioPassthrough"
+                    app:entries="@array/arx_dolby_bitrate_entries"
+                    app:entryValues="@array/arx_dolby_bitrate_values"
+                    app:key="arxDolbyBitrate"
+                    app:title="Dolby Digital encoding bitrate"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:dependency="audioPassthrough"
+                    app:key="audioPassthroughForce"
+                    app:summaryOff="@string/pref_audio_passthrough_force_off"
+                    app:summaryOn="@string/pref_audio_passthrough_force_on"
+                    app:title="@string/pref_audio_passthrough_force"/>
+                <ListPreference
+                    app:defaultValue="0"
+                    app:dependency="audioPassthrough"
+                    app:entries="@array/audio_sync_entries"
+                    app:entryValues="@array/audio_sync_values"
+                    app:key="audioPassthroughSyncMs"
+                    app:title="@string/pref_audio_sync_passthrough"
+                    app:useSimpleSummaryProvider="true"/>
+                <Preference
+                    app:key="resetRevokedAudioMimes"
+                    app:summary="@string/pref_reset_audio_workarounds_summary"
+                    app:title="@string/pref_reset_audio_workarounds"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_subtitles_24dp" app:key="subtitlesScreen" app:summary="@string/pref_subtitle_header_summary" app:title="@string/pref_subtitle_header">
-            <ListPreference app:entries="@array/subtitle_auto_entries" app:entryValues="@array/subtitle_auto_values" app:key="subtitleAuto" app:title="@string/pref_subtitle_auto" app:useSimpleSummaryProvider="true" />
-            <Preference app:key="languageSubtitle" app:title="@string/pref_language_subtitle" />
-            <SwitchPreferenceCompat app:defaultValue="false" app:key="subtitleForcedOnly" app:summaryOff="@string/pref_subtitle_forced_only_off" app:summaryOn="@string/pref_subtitle_forced_only_on" app:title="@string/pref_subtitle_forced_only" />
-            <PreferenceScreen app:key="subtitleSecondaryScreen" app:title="@string/pref_subtitle_secondary_header">
+        <PreferenceScreen
+            app:icon="@drawable/ic_subtitles_24dp"
+            app:key="subtitlesScreen"
+            app:summary="@string/pref_subtitle_header_summary"
+            app:title="@string/pref_subtitle_header">
+            <Preference
+                app:key="languageSubtitle"
+                app:title="@string/pref_language_subtitle"/>
+            <SwitchPreferenceCompat
+                app:defaultValue="false"
+                app:key="forcedSubtitleOnly"
+                app:summary="@string/pref_forced_subtitle_only_summary"
+                app:title="@string/pref_forced_subtitle_only"/>
+            <PreferenceScreen
+                app:key="subtitleSecondaryScreen"
+                app:title="@string/pref_subtitle_secondary_header">
                 <PreferenceCategory app:title="@string/pref_subtitle_section_display">
-                    <ListPreference app:defaultValue="always" app:entries="@array/subtitle_secondary_mode_entries" app:entryValues="@array/subtitle_secondary_mode_values" app:key="subtitleSecondaryMode" app:title="@string/pref_subtitle_secondary_mode" app:useSimpleSummaryProvider="true" />
-                    <Preference app:key="languageSubtitleSecondary" app:title="@string/pref_language_subtitle_secondary" />
+                    <ListPreference
+                        app:defaultValue="always"
+                        app:entries="@array/subtitle_secondary_mode_entries"
+                        app:entryValues="@array/subtitle_secondary_mode_values"
+                        app:key="subtitleSecondaryMode"
+                        app:title="@string/pref_subtitle_secondary_mode"
+                        app:useSimpleSummaryProvider="true"/>
+                    <Preference
+                        app:key="languageSubtitleSecondary"
+                        app:title="@string/pref_language_subtitle_secondary"/>
                 </PreferenceCategory>
                 <PreferenceCategory app:title="@string/pref_subtitle_appearance">
-                    <Preference app:key="subtitleSecondaryPreview" app:layout="@layout/preference_subtitle_preview" app:persistent="false" app:selectable="false" />
-                    <SeekBarPreference android:max="200" app:defaultValue="100" app:key="subtitleSecondarySize" app:min="50" app:seekBarIncrement="5" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_size_summary" app:title="@string/pref_subtitle_scale" app:updatesContinuously="true" />
-                    <ListPreference app:defaultValue="#FFCCCCCC" app:entries="@array/subtitle_text_color_entries" app:entryValues="@array/subtitle_text_color_values" app:key="subtitleSecondaryTextColor" app:title="@string/pref_subtitle_text_color" app:useSimpleSummaryProvider="true" />
-                    <SeekBarPreference android:max="100" app:defaultValue="100" app:key="subtitleSecondaryTextOpacity" app:min="10" app:seekBarIncrement="5" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_opacity_summary" app:title="@string/pref_subtitle_text_opacity" app:updatesContinuously="true" />
-                    <ListPreference app:defaultValue="#FF000000" app:entries="@array/subtitle_background_entries" app:entryValues="@array/subtitle_background_values" app:key="subtitleSecondaryBackground" app:title="@string/pref_subtitle_background" app:useSimpleSummaryProvider="true" />
-                    <SeekBarPreference android:max="100" app:defaultValue="50" app:key="subtitleSecondaryBackgroundOpacity" app:min="0" app:seekBarIncrement="5" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_opacity_summary" app:title="@string/pref_subtitle_background_opacity" app:updatesContinuously="true" />
+                    <Preference
+                        app:key="subtitleSecondaryPreview"
+                        app:layout="@layout/preference_subtitle_preview"
+                        app:persistent="false"
+                        app:selectable="false"/>
+                    <ListPreference
+                        app:defaultValue="1"
+                        app:entries="@array/subtitle_scale_entries"
+                        app:entryValues="@array/subtitle_scale_values"
+                        app:key="subtitleSecondaryScale"
+                        app:title="@string/pref_subtitle_scale"
+                        app:useSimpleSummaryProvider="true"/>
+                    <ListPreference
+                        app:defaultValue="#FFCCCCCC"
+                        app:entries="@array/subtitle_text_color_entries"
+                        app:entryValues="@array/subtitle_text_color_values"
+                        app:key="subtitleSecondaryTextColor"
+                        app:title="@string/pref_subtitle_text_color"
+                        app:useSimpleSummaryProvider="true"/>
+                    <ListPreference
+                        app:defaultValue="#80000000"
+                        app:entries="@array/subtitle_background_entries"
+                        app:entryValues="@array/subtitle_background_values"
+                        app:key="subtitleSecondaryBackground"
+                        app:title="@string/pref_subtitle_background"
+                        app:useSimpleSummaryProvider="true"/>
                 </PreferenceCategory>
             </PreferenceScreen>
-            <PreferenceScreen app:key="subtitleSearchScreen" app:title="@string/pref_subtitle_search_screen">
+            <PreferenceScreen
+                app:key="subtitleSearchScreen"
+                app:title="@string/pref_subtitle_search_screen">
                 <PreferenceCategory app:title="@string/pref_section_search">
-                    <ListPreference app:defaultValue="off" app:entries="@array/subtitle_search_entries" app:entryValues="@array/subtitle_search_values" app:key="subtitleSearchMode" app:title="@string/pref_subtitle_search_when" app:useSimpleSummaryProvider="true" />
-                    <SwitchPreferenceCompat app:defaultValue="false" app:key="subtitleSearchLanguage" app:summary="@string/pref_subtitle_search_language_summary" app:title="@string/pref_subtitle_search_language" />
+                    <ListPreference
+                        app:defaultValue="off"
+                        app:entries="@array/subtitle_search_entries"
+                        app:entryValues="@array/subtitle_search_values"
+                        app:key="subtitleSearchMode"
+                        app:title="@string/pref_subtitle_search_when"
+                        app:useSimpleSummaryProvider="true"/>
+                    <SwitchPreferenceCompat
+                        app:defaultValue="false"
+                        app:key="subtitleSearchLanguage"
+                        app:summary="@string/pref_subtitle_search_language_summary"
+                        app:title="@string/pref_subtitle_search_language"/>
                 </PreferenceCategory>
                 <PreferenceCategory app:title="@string/pref_subtitle_section_translation">
-                    <SwitchPreferenceCompat android:summaryOn="@string/pref_subtitle_translate_on" android:summaryOff="@string/pref_subtitle_translate_off" app:defaultValue="true" app:key="subtitleTranslateOn" app:title="@string/pref_subtitle_translate" />
-                    <Preference app:key="subtitleTranslateBackends" app:title="@string/pref_subtitle_translate_backends" />
+                    <SwitchPreferenceCompat
+                        android:summaryOn="@string/pref_subtitle_translate_on"
+                        android:summaryOff="@string/pref_subtitle_translate_off"
+                        app:defaultValue="true"
+                        app:key="subtitleTranslateOn"
+                        app:title="@string/pref_subtitle_translate"/>
+                    <Preference
+                        app:key="subtitleTranslateBackends"
+                        app:title="@string/pref_subtitle_translate_backends"/>
                 </PreferenceCategory>
-                <PreferenceCategory app:key="subtitleSourcesCategory" app:title="@string/pref_subtitle_sources">
-                    <SwitchPreferenceCompat app:defaultValue="true" app:key="subtitleSourceOpenSubtitles" app:summary="@string/pref_subtitle_source_opensubtitles_summary" app:title="@string/pref_subtitle_source_opensubtitles" />
-                    <SwitchPreferenceCompat app:defaultValue="true" app:key="subtitleSourceRest" app:summary="@string/pref_subtitle_source_rest_summary" app:title="@string/pref_subtitle_source_rest" />
-                    <SwitchPreferenceCompat app:defaultValue="true" app:key="subtitleSourceStremio" app:summary="@string/pref_subtitle_source_stremio_summary" app:title="@string/pref_subtitle_source_stremio" />
-                    <SwitchPreferenceCompat app:defaultValue="true" app:key="subtitleSourceShegu" app:summary="@string/pref_subtitle_source_shegu_summary" app:title="@string/pref_subtitle_source_shegu" />
+                <PreferenceCategory
+                    app:key="subtitleSourcesCategory"
+                    app:title="@string/pref_subtitle_sources">
+                    <SwitchPreferenceCompat
+                        app:defaultValue="true"
+                        app:key="subtitleSourceOpenSubtitles"
+                        app:summary="@string/pref_subtitle_source_opensubtitles_summary"
+                        app:title="@string/pref_subtitle_source_opensubtitles"/>
+                    <SwitchPreferenceCompat
+                        app:defaultValue="true"
+                        app:key="subtitleSourceRest"
+                        app:summary="@string/pref_subtitle_source_rest_summary"
+                        app:title="@string/pref_subtitle_source_rest"/>
+                    <SwitchPreferenceCompat
+                        app:defaultValue="true"
+                        app:key="subtitleSourceStremio"
+                        app:summary="@string/pref_subtitle_source_stremio_summary"
+                        app:title="@string/pref_subtitle_source_stremio"/>
+                    <SwitchPreferenceCompat
+                        app:defaultValue="true"
+                        app:key="subtitleSourceShegu"
+                        app:summary="@string/pref_subtitle_source_shegu_summary"
+                        app:title="@string/pref_subtitle_source_shegu"/>
                 </PreferenceCategory>
             </PreferenceScreen>
-            <PreferenceScreen app:key="subtitleAppearance" app:summary="@string/pref_subtitle_appearance_summary" app:title="@string/pref_subtitle_appearance">
-                <Preference app:key="subtitlePreview" app:layout="@layout/preference_subtitle_preview" app:persistent="false" app:selectable="false" />
+            <PreferenceScreen
+                app:key="subtitleAppearance"
+                app:summary="@string/pref_subtitle_appearance_summary"
+                app:title="@string/pref_subtitle_appearance">
+                <Preference
+                    app:key="subtitlePreview"
+                    app:layout="@layout/preference_subtitle_preview"
+                    app:persistent="false"
+                    app:selectable="false"/>
                 <PreferenceCategory app:title="@string/pref_subtitle_section_text">
-                    <SeekBarPreference android:max="200" app:defaultValue="100" app:key="subtitleSize" app:min="50" app:seekBarIncrement="5" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_size_summary" app:title="@string/pref_subtitle_scale" app:updatesContinuously="true" />
-                    <ListPreference app:defaultValue="#FFFFFFFF" app:entries="@array/subtitle_text_color_entries" app:entryValues="@array/subtitle_text_color_values" app:key="subtitleTextColor" app:title="@string/pref_subtitle_text_color" app:useSimpleSummaryProvider="true" />
-                    <SeekBarPreference android:max="100" app:defaultValue="100" app:key="subtitleTextOpacity" app:min="10" app:seekBarIncrement="5" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_opacity_summary" app:title="@string/pref_subtitle_text_opacity" app:updatesContinuously="true" />
-                    <SwitchPreferenceCompat android:summaryOn="@string/pref_subtitle_style_bold_on" android:summaryOff="@string/pref_subtitle_style_bold_off" app:defaultValue="false" app:key="subtitleStyleBold" app:title="@string/pref_subtitle_style_bold" />
+                    <ListPreference
+                        app:defaultValue="1"
+                        app:entries="@array/subtitle_scale_entries"
+                        app:entryValues="@array/subtitle_scale_values"
+                        app:key="subtitleScale"
+                        app:title="@string/pref_subtitle_scale"
+                        app:useSimpleSummaryProvider="true"/>
+                    <ListPreference
+                        app:defaultValue="#FFFFFFFF"
+                        app:entries="@array/subtitle_text_color_entries"
+                        app:entryValues="@array/subtitle_text_color_values"
+                        app:key="subtitleTextColor"
+                        app:title="@string/pref_subtitle_text_color"
+                        app:useSimpleSummaryProvider="true"/>
+                    <SwitchPreferenceCompat
+                        android:summaryOn="@string/pref_subtitle_style_bold_on"
+                        android:summaryOff="@string/pref_subtitle_style_bold_off"
+                        app:defaultValue="false"
+                        app:key="subtitleStyleBold"
+                        app:title="@string/pref_subtitle_style_bold"/>
                 </PreferenceCategory>
                 <PreferenceCategory app:title="@string/pref_subtitle_section_backdrop">
-                    <ListPreference app:defaultValue="#00000000" app:entries="@array/subtitle_background_entries" app:entryValues="@array/subtitle_background_values" app:key="subtitleBackground" app:title="@string/pref_subtitle_background" app:useSimpleSummaryProvider="true" />
-                    <SeekBarPreference android:max="100" app:defaultValue="100" app:key="subtitleBackgroundOpacity" app:min="0" app:seekBarIncrement="5" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_opacity_summary" app:title="@string/pref_subtitle_background_opacity" app:updatesContinuously="true" />
-                    <ListPreference app:defaultValue="1" app:entries="@array/subtitle_edge_entries" app:entryValues="@array/subtitle_edge_values" app:key="subtitleEdge" app:title="@string/pref_subtitle_edge" app:useSimpleSummaryProvider="true" />
-                </PreferenceCategory>
-                <PreferenceCategory app:title="@string/pref_subtitle_section_position">
-                    <SeekBarPreference android:max="90" app:defaultValue="5" app:key="subtitlePosition" app:min="0" app:showSeekBarValue="true" app:summary="@string/pref_subtitle_position_summary" app:title="@string/subtitle_position_title" app:updatesContinuously="true" />
-                    <SwitchPreferenceCompat android:summaryOn="@string/pref_subtitle_within_picture_on" android:summaryOff="@string/pref_subtitle_within_picture_off" app:defaultValue="false" app:key="subtitleWithinPicture" app:title="@string/pref_subtitle_within_picture" />
-                    <SwitchPreferenceCompat android:summaryOn="@string/pref_subtitle_move_positioned_on" android:summaryOff="@string/pref_subtitle_move_positioned_off" app:defaultValue="false" app:key="subtitleMovePositioned" app:title="@string/pref_subtitle_move_positioned" />
+                    <ListPreference
+                        app:defaultValue="#00000000"
+                        app:entries="@array/subtitle_background_entries"
+                        app:entryValues="@array/subtitle_background_values"
+                        app:key="subtitleBackground"
+                        app:title="@string/pref_subtitle_background"
+                        app:useSimpleSummaryProvider="true"/>
+                    <ListPreference
+                        app:defaultValue="1"
+                        app:entries="@array/subtitle_edge_entries"
+                        app:entryValues="@array/subtitle_edge_values"
+                        app:key="subtitleEdge"
+                        app:title="@string/pref_subtitle_edge"
+                        app:useSimpleSummaryProvider="true"/>
                 </PreferenceCategory>
             </PreferenceScreen>
         </PreferenceScreen>
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/pref_features_header">
-        <PreferenceScreen app:icon="@drawable/ic_double_arrow_24dp" app:key="skipScreen" app:summary="@string/pref_skip_header_summary" app:title="@string/pref_skip_header">
+        <PreferenceScreen
+            app:icon="@drawable/ic_double_arrow_24dp"
+            app:key="skipScreen"
+            app:summary="@string/pref_skip_header_summary"
+            app:title="@string/pref_skip_header">
             <PreferenceCategory app:title="@string/pref_section_segments">
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="skipEnabled" app:summaryOff="@string/pref_skip_enabled_off" app:summaryOn="@string/pref_skip_enabled_on" app:title="@string/pref_skip_enabled" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:dependency="skipEnabled" app:key="skipFetchOnline" app:summaryOff="@string/pref_skip_fetch_off" app:summaryOn="@string/pref_skip_fetch_on" app:title="@string/pref_skip_fetch" />
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:key="skipEnabled"
+                    app:summaryOff="@string/pref_skip_enabled_off"
+                    app:summaryOn="@string/pref_skip_enabled_on"
+                    app:title="@string/pref_skip_enabled"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:dependency="skipEnabled"
+                    app:key="skipFetchOnline"
+                    app:summaryOff="@string/pref_skip_fetch_off"
+                    app:summaryOn="@string/pref_skip_fetch_on"
+                    app:title="@string/pref_skip_fetch"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_skip_how">
-                <ListPreference app:defaultValue="brief" app:dependency="skipEnabled" app:entries="@array/skip_mode_entries" app:entryValues="@array/skip_mode_values" app:key="skipMode" app:title="@string/pref_skip_mode" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="brief" app:dependency="skipEnabled" app:entries="@array/skip_mode_entries" app:entryValues="@array/skip_mode_values" app:key="skipModeCredits" app:title="@string/pref_skip_mode_credits" app:useSimpleSummaryProvider="true" />
+                <ListPreference
+                    app:defaultValue="brief"
+                    app:dependency="skipEnabled"
+                    app:entries="@array/skip_mode_entries"
+                    app:entryValues="@array/skip_mode_values"
+                    app:key="skipMode"
+                    app:title="@string/pref_skip_mode"
+                    app:useSimpleSummaryProvider="true"/>
+                <ListPreference
+                    app:defaultValue="brief"
+                    app:dependency="skipEnabled"
+                    app:entries="@array/skip_mode_entries"
+                    app:entryValues="@array/skip_mode_values"
+                    app:key="skipModeCredits"
+                    app:title="@string/pref_skip_mode_credits"
+                    app:useSimpleSummaryProvider="true"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_skip_button">
-                <ListPreference app:defaultValue="ring" app:dependency="skipEnabled" app:entries="@array/skip_countdown_entries" app:entryValues="@array/skip_countdown_values" app:key="skipCountdown" app:title="@string/pref_skip_countdown" app:useSimpleSummaryProvider="true" />
-                <ListPreference app:defaultValue="all" app:dependency="skipEnabled" app:entries="@array/skip_undo_entries" app:entryValues="@array/skip_undo_values" app:key="skipUndo" app:title="@string/pref_skip_undo" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:dependency="skipEnabled" app:key="skipHideWhenLocked" app:summaryOff="@string/pref_skip_hide_locked_off" app:summaryOn="@string/pref_skip_hide_locked_on" app:title="@string/pref_skip_hide_locked" />
+                <ListPreference
+                    app:defaultValue="ring"
+                    app:dependency="skipEnabled"
+                    app:entries="@array/skip_countdown_entries"
+                    app:entryValues="@array/skip_countdown_values"
+                    app:key="skipCountdown"
+                    app:title="@string/pref_skip_countdown"
+                    app:useSimpleSummaryProvider="true"/>
+                <ListPreference
+                    app:defaultValue="all"
+                    app:dependency="skipEnabled"
+                    app:entries="@array/skip_undo_entries"
+                    app:entryValues="@array/skip_undo_values"
+                    app:key="skipUndo"
+                    app:title="@string/pref_skip_undo"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:dependency="skipEnabled"
+                    app:key="skipHideWhenLocked"
+                    app:summaryOff="@string/pref_skip_hide_locked_off"
+                    app:summaryOn="@string/pref_skip_hide_locked_on"
+                    app:title="@string/pref_skip_hide_locked"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_together_24dp" app:key="togetherScreen" app:summary="@string/pref_together_header_summary" app:title="@string/together_title">
+        <PreferenceScreen
+            app:icon="@drawable/ic_together_24dp"
+            app:key="togetherScreen"
+            app:summary="@string/pref_together_header_summary"
+            app:title="@string/together_title">
             <PreferenceCategory app:title="@string/pref_section_device">
-                <EditTextPreference app:dialogLayout="@layout/preference_dialog_text_field" app:dialogTitle="@string/pref_together_nick" app:key="togetherNick" app:title="@string/pref_together_nick" app:useSimpleSummaryProvider="true" />
-                <Preference app:key="togetherNickRandom" app:summary="@string/pref_together_nick_random_summary" app:title="@string/pref_together_nick_random" />
-                <EditTextPreference app:dialogLayout="@layout/preference_dialog_text_field" app:dialogMessage="@string/pref_together_password_summary" app:dialogTitle="@string/pref_together_password" app:key="togetherPassword" app:title="@string/pref_together_password" />
+                <EditTextPreference
+                    app:dialogLayout="@layout/preference_dialog_text_field"
+                    app:dialogTitle="@string/pref_together_nick"
+                    app:key="togetherNick"
+                    app:title="@string/pref_together_nick"
+                    app:useSimpleSummaryProvider="true"/>
+                <Preference
+                    app:key="togetherNickRandom"
+                    app:summary="@string/pref_together_nick_random_summary"
+                    app:title="@string/pref_together_nick_random"/>
+                <EditTextPreference
+                    app:dialogLayout="@layout/preference_dialog_text_field"
+                    app:dialogMessage="@string/pref_together_password_summary"
+                    app:dialogTitle="@string/pref_together_password"
+                    app:key="togetherPassword"
+                    app:title="@string/pref_together_password"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_server">
-                <EditTextPreference app:dialogLayout="@layout/preference_dialog_url_field" app:dialogMessage="@string/pref_together_relay_summary" app:dialogTitle="@string/pref_together_relay" app:key="togetherRelay" app:title="@string/pref_together_relay" />
-                <EditTextPreference app:dialogLayout="@layout/preference_dialog_url_field" app:dialogMessage="@string/pref_together_invite_page_summary" app:dialogTitle="@string/pref_together_invite_page" app:key="togetherInvitePage" app:title="@string/pref_together_invite_page" />
+                <EditTextPreference
+                    app:dialogLayout="@layout/preference_dialog_url_field"
+                    app:dialogMessage="@string/pref_together_relay_summary"
+                    app:dialogTitle="@string/pref_together_relay"
+                    app:key="togetherRelay"
+                    app:title="@string/pref_together_relay"/>
+                <EditTextPreference
+                    app:dialogLayout="@layout/preference_dialog_url_field"
+                    app:dialogMessage="@string/pref_together_invite_page_summary"
+                    app:dialogTitle="@string/pref_together_invite_page"
+                    app:key="togetherInvitePage"
+                    app:title="@string/pref_together_invite_page"/>
             </PreferenceCategory>
-        </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_auto_fix_24dp" app:key="animeScreen" app:summary="@string/pref_anime_header_summary" app:title="@string/pref_anime_enhance">
-            <ListPreference app:defaultValue="off" app:entries="@array/anime_enhance_entries" app:entryValues="@array/anime_enhance_values" app:key="animeEnhance" app:title="@string/pref_anime_enhance" app:useSimpleSummaryProvider="true" />
-            <SwitchPreferenceCompat app:defaultValue="false" app:key="animeSession" app:summaryOff="@string/pref_anime_session_off" app:summaryOn="@string/pref_anime_session_on" app:title="@string/pref_anime_session" />
         </PreferenceScreen>
     </PreferenceCategory>
     <PreferenceCategory app:title="@string/pref_section_system">
-        <PreferenceScreen app:icon="@drawable/ic_memory_24dp" app:key="advancedScreen" app:summary="@string/pref_decoding_header_summary" app:title="@string/pref_decoding_header">
-            <Preference app:key="dangerousWarning" app:selectable="false" app:summary="@string/pref_dangerous_warning" />
+        <PreferenceScreen
+            app:icon="@drawable/ic_memory_24dp"
+            app:key="advancedScreen"
+            app:summary="@string/pref_decoding_header_summary"
+            app:title="@string/pref_decoding_header">
+            <Preference
+                app:key="dangerousWarning"
+                app:selectable="false"
+                app:summary="@string/pref_dangerous_warning"/>
             <PreferenceCategory app:title="@string/pref_section_decoder">
-                <ListPreference app:defaultValue="1" app:entries="@array/decoder_priority_entries" app:entryValues="@array/decoder_priority_values" app:key="decoderPriority" app:title="@string/pref_decoder_priority" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:disableDependentsState="true" app:key="tunneling" app:summary="@string/pref_tunneling_summary" app:title="@string/pref_tunneling" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:dependency="tunneling" app:key="captureVisible" app:summary="@string/pref_capture_visible_summary" app:title="@string/pref_capture_visible" />
+                <ListPreference
+                    app:defaultValue="1"
+                    app:entries="@array/decoder_priority_entries"
+                    app:entryValues="@array/decoder_priority_values"
+                    app:key="decoderPriority"
+                    app:title="@string/pref_decoder_priority"
+                    app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:disableDependentsState="true"
+                    app:key="tunneling"
+                    app:summary="@string/pref_tunneling_summary"
+                    app:title="@string/pref_tunneling"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:dependency="tunneling"
+                    app:key="captureVisible"
+                    app:summary="@string/pref_capture_visible_summary"
+                    app:title="@string/pref_capture_visible"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_dolby_vision">
-                <ListPreference app:defaultValue="screen" app:entries="@array/dv_decoder_entries" app:entryValues="@array/dv_decoder_values" app:key="dolbyVisionDecoder" app:title="@string/pref_dv_decoder" app:useSimpleSummaryProvider="true" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="preferHdr10Plus" app:summaryOff="@string/pref_prefer_hdr10_plus_off" app:summaryOn="@string/pref_prefer_hdr10_plus_on" app:title="@string/pref_prefer_hdr10_plus" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="mapDV7ToHevc" app:summaryOff="@string/pref_map_dv7_off" app:summaryOn="@string/pref_map_dv7_on" app:title="@string/pref_map_dv7" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="removeHdr10Plus" app:summaryOff="@string/pref_remove_hdr10_plus_off" app:summaryOn="@string/pref_remove_hdr10_plus_on" app:title="@string/pref_remove_hdr10_plus" />
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="refuseDolbyVision"
+                    app:summaryOff="@string/pref_refuse_dv_off"
+                    app:summaryOn="@string/pref_refuse_dv_on"
+                    app:title="@string/pref_refuse_dv"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="mapDV7ToHevc"
+                    app:summaryOff="@string/pref_map_dv7_off"
+                    app:summaryOn="@string/pref_map_dv7_on"
+                    app:title="@string/pref_map_dv7"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="removeHdr10Plus"
+                    app:summaryOff="@string/pref_remove_hdr10_plus_off"
+                    app:summaryOn="@string/pref_remove_hdr10_plus_on"
+                    app:title="@string/pref_remove_hdr10_plus"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_bug_report_24dp" app:key="diagnosticsScreen" app:summary="@string/pref_diagnostics_header_summary" app:title="@string/pref_diagnostics_header">
+        <PreferenceScreen
+            app:icon="@drawable/ic_bug_report_24dp"
+            app:key="diagnosticsScreen"
+            app:summary="@string/pref_diagnostics_header_summary"
+            app:title="@string/pref_diagnostics_header">
             <PreferenceCategory app:title="@string/pref_section_on_screen">
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="showStats" app:summaryOff="@string/pref_show_stats_off" app:summaryOn="@string/pref_show_stats_on" app:title="@string/stats_title" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="showTransfer" app:summaryOff="@string/pref_show_transfer_off" app:summaryOn="@string/pref_show_transfer_on" app:title="@string/pref_show_transfer" />
-            </PreferenceCategory>
-            <PreferenceCategory>
-                <PreferenceScreen app:key="deviceScreen" app:summary="@string/pref_device_summary" app:title="@string/pref_device">
-                    <PreferenceCategory app:key="deviceScreenGroup" app:title="@string/device_section_screen" />
-                    <PreferenceCategory app:key="deviceDecoderGroup" app:title="@string/device_section_decoders" />
-                    <PreferenceCategory app:key="deviceSoundGroup" app:title="@string/device_section_sound" />
-                </PreferenceScreen>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="showStats"
+                    app:summaryOff="@string/pref_show_stats_off"
+                    app:summaryOn="@string/pref_show_stats_on"
+                    app:title="@string/stats_title"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="showTransfer"
+                    app:summaryOff="@string/pref_show_transfer_off"
+                    app:summaryOn="@string/pref_show_transfer_on"
+                    app:title="@string/pref_show_transfer"/>
             </PreferenceCategory>
             <PreferenceCategory app:title="@string/pref_section_reports">
-                <Preference app:key="sendAppLog" app:persistent="false" app:summary="@string/pref_send_app_log_summary" app:title="@string/pref_send_app_log" />
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="maskReports" app:summaryOff="@string/pref_mask_reports_off" app:summaryOn="@string/pref_mask_reports_on" app:title="@string/pref_mask_reports" />
-                <SwitchPreferenceCompat app:defaultValue="false" app:key="crashReporting" app:summaryOff="@string/pref_crash_reporting_off" app:summaryOn="@string/pref_crash_reporting_on" app:title="@string/pref_crash_reporting" />
+                <Preference
+                    app:key="sendAppLog"
+                    app:persistent="false"
+                    app:summary="@string/pref_send_app_log_summary"
+                    app:title="@string/pref_send_app_log"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:key="maskReports"
+                    app:summaryOff="@string/pref_mask_reports_off"
+                    app:summaryOn="@string/pref_mask_reports_on"
+                    app:title="@string/pref_mask_reports"/>
+                <SwitchPreferenceCompat
+                    app:defaultValue="false"
+                    app:key="crashReporting"
+                    app:summaryOff="@string/pref_crash_reporting_off"
+                    app:summaryOn="@string/pref_crash_reporting_on"
+                    app:title="@string/pref_crash_reporting"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_settings_backup_restore_24dp" app:key="transferScreen" app:summary="@string/pref_transfer_header_summary" app:title="@string/pref_transfer_header">
-            <PreferenceCategory app:title="@string/pref_section_transfer_code">
-                <Preference app:key="transferSend" app:persistent="false" app:summary="@string/transfer_send_summary" app:title="@string/transfer_send" />
-                <Preference app:key="transferReceive" app:persistent="false" app:summary="@string/transfer_receive_summary" app:title="@string/transfer_receive" />
-            </PreferenceCategory>
-            <PreferenceCategory app:title="@string/pref_section_transfer_file">
-                <Preference app:key="transferSave" app:persistent="false" app:summary="@string/transfer_save_summary" app:title="@string/transfer_save" />
-                <Preference app:key="transferShare" app:persistent="false" app:summary="@string/transfer_share_summary" app:title="@string/transfer_share" />
-                <Preference app:key="transferRestore" app:persistent="false" app:summary="@string/transfer_restore_summary" app:title="@string/transfer_restore" />
-            </PreferenceCategory>
-        </PreferenceScreen>
-        <PreferenceScreen app:icon="@drawable/ic_info_24dp" app:key="aboutScreen" app:summary="@string/pref_about_header_summary" app:title="@string/pref_about_header">
-            <Preference app:key="aboutHeader" app:layout="@layout/preference_about_header" app:persistent="false" app:selectable="false" />
+        <PreferenceScreen
+            app:icon="@drawable/ic_info_24dp"
+            app:key="aboutScreen"
+            app:summary="@string/pref_about_header_summary"
+            app:title="@string/pref_about_header">
+            <Preference
+                app:key="aboutHeader"
+                app:layout="@layout/preference_about_header"
+                app:persistent="false"
+                app:selectable="false"/>
             <PreferenceCategory app:title="@string/pref_about_project">
-                <Preference app:icon="@drawable/ic_person_24dp" app:key="aboutDeveloper" app:selectable="false" app:summary="@string/about_developer" app:title="@string/pref_about_developer" />
-                <Preference app:icon="@drawable/ic_code_24dp" app:key="aboutSource" app:persistent="false" app:summary="@string/about_github_repo" app:title="@string/pref_about_source" />
-                <Preference app:icon="@drawable/ic_chat_24dp" app:key="aboutChat" app:persistent="false" app:summary="@string/about_chat_link" app:title="@string/pref_about_chat" />
+                <Preference
+                    app:icon="@drawable/ic_person_24dp"
+                    app:key="aboutDeveloper"
+                    app:selectable="false"
+                    app:summary="@string/about_developer"
+                    app:title="@string/pref_about_developer"/>
+                <Preference
+                    app:icon="@drawable/ic_code_24dp"
+                    app:key="aboutSource"
+                    app:persistent="false"
+                    app:summary="@string/about_github_repo"
+                    app:title="@string/pref_about_source"/>
+                <Preference
+                    app:key="aboutUpstream"
+                    app:persistent="false"
+                    app:summary="@string/about_upstream_summary"
+                    app:title="@string/pref_about_upstream"/>
             </PreferenceCategory>
-            <PreferenceCategory app:key="updateCategory" app:title="@string/pref_update_header">
-                <SwitchPreferenceCompat app:defaultValue="true" app:key="autoUpdate" app:summaryOff="@string/pref_auto_update_off" app:summaryOn="@string/pref_auto_update_on" app:title="@string/pref_auto_update" />
-                <Preference app:key="checkUpdateNow" app:persistent="false" app:title="@string/pref_check_update" />
-                <Preference app:key="allVersions" app:persistent="false" app:summary="@string/pref_all_versions_summary" app:title="@string/pref_all_versions" />
-            </PreferenceCategory>
-            <PreferenceCategory>
-                <Preference app:key="aboutDeco" app:layout="@layout/preference_about_deco" app:persistent="false" app:selectable="false" />
+            <PreferenceCategory
+                app:key="updateCategory"
+                app:title="@string/pref_update_header">
+                <SwitchPreferenceCompat
+                    app:defaultValue="true"
+                    app:key="autoUpdate"
+                    app:summaryOff="@string/pref_auto_update_off"
+                    app:summaryOn="@string/pref_auto_update_on"
+                    app:title="@string/pref_auto_update"/>
+                <Preference
+                    app:key="checkUpdateNow"
+                    app:persistent="false"
+                    app:title="@string/pref_check_update"/>
+                <Preference
+                    app:key="allVersions"
+                    app:persistent="false"
+                    app:summary="@string/pref_all_versions_summary"
+                    app:title="@string/pref_all_versions"/>
             </PreferenceCategory>
         </PreferenceScreen>
     </PreferenceCategory>

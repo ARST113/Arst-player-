@@ -1,0 +1,44 @@
+name: ARX Java 2.22.2
+on:
+  push:
+    branches: [arx/java-2.22.2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Verify the input tree
+        run: |
+          test -z "$(git ls-files '*.smali' '*.dex' '*.apk' '*.p12' '*.keystore')"
+          ! git grep -E 'org.smali|apktool|classes[0-9]*\.dex' -- '*.gradle'
+      - name: Test Java and compile installable builds
+        run: |
+          ./gradlew --no-daemon :app:testLatestUniversalDebugUnitTest :app:assembleLatestUniversalDebug :app:assembleLatestParallelDebug
+          mkdir out
+          cp app/build/outputs/apk/latestUniversal/debug/*.apk out/arx-universal.apk
+          cp app/build/outputs/apk/latestParallel/debug/*.apk out/arx-parallel.apk
+          (cd out && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: java-debug
+          path: out/
+          retention-days: 7
+      - name: Build unsigned Android releases
+        run: ./gradlew --no-daemon :app:assembleLatestUniversalRelease :app:assembleLatestParallelRelease
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: java-tests
+          path: app/build/test-results/**/*.xml
+          retention-days: 7

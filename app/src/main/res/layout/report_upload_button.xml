@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.button.MaterialButton android:id="@id/btnUpload" android:layout_width="wrap_content" android:layout_height="48.0dp" android:minHeight="48.0dp" android:text="@string/error_upload" android:maxLines="1" android:insetTop="0.0dp" android:insetBottom="0.0dp" android:paddingStart="16.0dp" android:paddingEnd="20.0dp" app:icon="@drawable/ic_link_24dp" app:iconPadding="8.0dp" app:iconSize="20.0dp" style="@style/Widget.JustPlus.Button.Filled"
-  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" />
+<!-- The screen's one forward action in its three states - send, sending, sent - as one glyph: the cloud,
+     then a ring turning in its place, then the link it earned. The turning ring is the button's own icon
+     (ErrorActivity.spinner()), so nothing is drawn over the disc and the row keeps its width throughout.
+     See layout-television for the lettered pill a set gets, where this is the only control on the card. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/btnUpload"
+    style="@style/Widget.JustPlus.Button.Icon.Filled"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:contentDescription="@string/error_upload"
+    app:icon="@drawable/ic_cloud_upload_24dp" />

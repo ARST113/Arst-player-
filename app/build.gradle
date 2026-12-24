@@ -1,0 +1,233 @@
+plugins {
+    id 'com.android.application'
+}
+
+// local.properties is not exposed as Gradle project properties (AGP only reads sdk.dir from it),
+// so load it explicitly to allow keeping the Sentry DSN out of version control.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+// The command line wins over local.properties, so a one-off build can be pointed at another project
+// without editing the file.
+def sentryDsn = project.findProperty('SENTRY_DSN') ?: localProps.getProperty('SENTRY_DSN') ?: System.getenv('SENTRY_DSN') ?: ''
+
+android {
+    namespace 'com.brouken.player'
+    compileSdk = 37
+    ndkVersion '29.0.14206865'
+
+    defaultConfig {
+        def abiFilter = project.findProperty("abiFilter")
+        applicationId "com.justplus.player"
+        minSdkVersion 23
+        targetSdkVersion 36
+        // ARX port is intentionally pinned so test/release APKs identify the upstream base
+        // unambiguously even when several upstream release tags point at the same source commit.
+        versionCode 2022002
+        versionName "2.22.2-java-dev"
+        // Sentry DSN is a public client key (shipped in every APK). Supply it via a SENTRY_DSN entry
+        // in local.properties/gradle.properties, -PSENTRY_DSN=, or the SENTRY_DSN env var (see above).
+        // When empty, Sentry initialization is skipped (no-op) and the build still works.
+        buildConfigField "String", "SENTRY_DSN", "\"${sentryDsn}\""
+        // Crash reporting is off and its setting is hidden. The reporting code stays in place —
+        // flipping this back to true restores both Sentry and the privacy category in settings.
+        buildConfigField "boolean", "ENABLE_CRASH_REPORTING", "false"
+        if (abiFilter) {
+            def abiCodeMap = ["x86": 1, "x86_64": 2, "armeabi-v7a": 3, "arm64-v8a": 4]
+            versionCode = versionCode * 10 + abiCodeMap[abiFilter]
+            ndk {
+                abiFilters abiFilter
+            }
+        }
+    }
+    base {
+        archivesName = "ARX.TPlayer.v${defaultConfig.versionName}"
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix ".dev"
+        }
+        release {
+            minifyEnabled false
+            //proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Release packages target ARM devices. Debug also supports emulators.
+            if (!project.hasProperty('abiFilter')) {
+                ndk {
+                    abiFilters 'arm64-v8a', 'armeabi-v7a'
+                }
+            }
+        }
+    }
+    flavorDimensions "targetSdk", "distribution"
+    productFlavors {
+        latest {
+            dimension "targetSdk"
+        }
+        legacy {
+            dimension "targetSdk"
+            versionCode = defaultConfig.versionCode + 1_000_000
+            versionNameSuffix "-legacy"
+            targetSdkVersion 29
+        }
+
+        universal {
+            dimension "distribution"
+            // Local builds use their own signing certificate.
+            buildConfigField "boolean", "ENABLE_UPDATE", "false"
+        }
+        parallel {
+            dimension "distribution"
+            // Separate Android install identity. The visible name, namespace, player
+            // activities, ACTION_VIEW filters and Lampa playlist contract are unchanged.
+            // Android identifies installed apps by applicationId, not the app label.
+            // Lampa for Android 1.13.3+ recognizes the Just+ playlist API only
+            // when the package starts with com.justplus.player or com.lampaua.player.
+            // Use a unique child of the second prefix, not the UA Player base ID.
+            // com.justplus.player remains unchanged in the universal variant.
+            applicationId "com.lampaua.player.arx"
+            // The updater downloads official Just+ packages, which must never be fed to
+            // this distinct package identity as a supposed in-place update.
+            buildConfigField "boolean", "ENABLE_UPDATE", "false"
+        }
+        amazon {
+            dimension "distribution"
+            // Store distribution handles updates; self-update would violate store policy.
+            buildConfigField "boolean", "ENABLE_UPDATE", "false"
+        }
+        accrescent {
+            dimension "distribution"
+            buildConfigField "boolean", "ENABLE_UPDATE", "false"
+        }
+    }
+    variantFilter { variant ->
+        def names = variant.flavors*.name
+        if (names.contains("legacy") && (names.contains("amazon") || names.contains("accrescent"))) {
+            setIgnore(true)
+        }
+    }
+    applicationVariants.all { variant ->
+        if (variant.buildType.name == "release" && variant.flavorName == "latestUniversal") {
+            variant.outputs.all { output ->
+                output.outputFileName = "${base.archivesName.get()}.apk"
+            }
+        }
+        if (variant.buildType.name == "release" && variant.flavorName == "latestParallel") {
+            variant.outputs.all { output ->
+                output.outputFileName = "${base.archivesName.get()}-LAMPA-playlists-parallel.apk"
+            }
+        }
+        if (variant.buildType.name == "release" && variant.flavorName == "legacyUniversal") {
+            variant.outputs.all { output ->
+                output.outputFileName = "${base.archivesName.get()}-legacy.apk"
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildFeatures {
+        buildConfig = true
+    }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+    lint {
+        disable 'MissingTranslation'
+        // The mirror of the line above, and Weblate's to reconcile either way: a string deleted here
+        // stays in the translations until they are synced, and lintVital — which runs inside
+        // assembleRelease — treats every one of those leftovers as a fatal error. It failed the
+        // release build on translations of strings this app stopped having months ago.
+        disable 'ExtraTranslation'
+        disable 'UnsafeOptInUsageError'
+    }
+}
+
+dependencies {
+    def media3_version = '1.11.1'
+    implementation "androidx.media3:media3-session:$media3_version"
+    implementation "androidx.media3:media3-datasource:$media3_version"
+    // Media reads go through OkHttp rather than HttpURLConnection, for the connection pool (see
+    // MEDIA_HTTP_CLIENT). Excludes media3-exoplayer like every other media3 module here, so it resolves
+    // against the local prebuilt AAR.
+    implementation("androidx.media3:media3-datasource-okhttp:$media3_version") {
+        exclude group: "androidx.media3", module: "media3-exoplayer"
+    }
+    implementation "androidx.media3:media3-decoder:$media3_version"
+    implementation "androidx.media3:media3-common:$media3_version"
+    implementation "androidx.media3:media3-effect:$media3_version"
+    implementation "androidx.media3:media3-container:$media3_version"
+    implementation "androidx.media3:media3-extractor:$media3_version"
+    // Just+ 2.2.2 software HEVC / MPEG4 is provided by the native libffvideoJNI.so
+    // and com.brouken.player.FfmpegVideoRenderer, with MediaCodec as first choice.
+    implementation("androidx.media3:media3-exoplayer-dash:$media3_version") {
+        exclude group: "androidx.media3", module: "media3-exoplayer"
+    }
+    implementation("androidx.media3:media3-exoplayer-hls:$media3_version") {
+        exclude group: "androidx.media3", module: "media3-exoplayer"
+    }
+    implementation("androidx.media3:media3-exoplayer-smoothstreaming:$media3_version") {
+        exclude group: "androidx.media3", module: "media3-exoplayer"
+    }
+    implementation("androidx.media3:media3-exoplayer-rtsp:$media3_version") {
+        exclude group: "androidx.media3", module: "media3-exoplayer"
+    }
+    // Rewrites a Dolby Vision profile 7 RPU into its profile 8.1 form (libdovi behind a JNI shim), so
+    // profile 7 reaches the display as Dolby Vision instead of as its HDR10 base layer — see
+    // Dv7Converter, which supplies the Matroska enhancement-layer hook this library does not have.
+    // media3-exoplayer is excluded for the same reason as above: it comes from the local prebuilt AAR.
+    // core-ktx would drag androidx.core forward for nothing — the library references none of it.
+    // 0.3.0 rather than 0.4.0: 0.4.0 is built against API 37, which compileSdk now is, so the old reason
+    // to hold back is gone — but it is the same API over the same native library, so there is nothing to
+    // move for either.
+    implementation("com.suyashbelekar:exoplayerhdrutils:0.3.0") {
+        exclude group: "androidx.media3", module: "media3-exoplayer"
+        exclude group: "androidx.core", module: "core-ktx"
+    }
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    // 1.14 for Material 3 Expressive: the shape state list a pressed pill morphs with, the size
+    // overlays, the spring motion attributes. It is also where documentfile stopped arriving on its
+    // own - the app carries its own DocumentFile subclass in that package, so the library is named
+    // here rather than inherited.
+    implementation 'com.google.android.material:material:1.14.0'
+    implementation 'androidx.documentfile:documentfile:1.1.0'
+    implementation 'androidx.coordinatorlayout:coordinatorlayout:1.3.0'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.0'
+    implementation 'com.sigpwned:chardet4j:78.1.0'
+    // SMB 2/3 for network folders. The protocol has a real pread, so a Media3 DataSource can sit
+    // straight on it — no local HTTP proxy, no Range parsing, no re-open on seek.
+    implementation 'com.hierynomus:smbj:0.14.0'
+    // Asks a host which shares it has (NetShareEnumAll over the IPC$ pipe). smbj gives the pipe
+    // and nothing above it - no DCERPC at all - and without this a found host is an address with
+    // the folder name left to guess, which on a remote is where the feature would be given up on.
+    // The old bcprov it asks for collides class-for-class with the current one already in the
+    // build (bcprov-jdk18on), and nothing here needs the 2018 edition.
+    implementation('com.rapid7.client:dcerpc:0.12.0') {
+        exclude group: 'org.bouncycastle', module: 'bcprov-jdk15on'
+    }
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
+    // Drawing one QR code, for the invite on a device with nothing to share it with. Pure Java, no
+    // transitive dependencies, and the alternative — handing the invite to a web service that draws it —
+    // would send the room's own password to a stranger.
+    implementation 'com.google.zxing:core:3.5.4'
+    def sentry_version = '8.16.0'
+    implementation "io.sentry:sentry-android:$sentry_version"
+    implementation project(path: ':doubletapplayerview')
+    implementation fileTree(dir: "libs", include: ["lib-*.aar"], exclude: ["lib-decoder-ffmpeg-release.aar"])
+    implementation files("libs/ffmpeg-api.jar")
+    testImplementation 'junit:junit:4.13.2'
+}
+// Use the original x86 decoder only on emulators. The ARM libs are in jniLibs.
+def intelAudio = tasks.register('extractIntelAudio', Sync) {
+    from(zipTree(file('libs/lib-decoder-ffmpeg-release.aar'))) {
+        include 'jni/x86*/libffmpegJNI.so'
+        eachFile { f -> f.path = f.path.substring(4) }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('generated/intelAudio')
+}
+android.sourceSets.debug.jniLibs.srcDir(intelAudio)
