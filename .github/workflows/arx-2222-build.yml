@@ -2,7 +2,7 @@ name: ARX 2.22.2 / Android
 on:
   push:
     branches: [arx/v2.22.2-port]
-    paths: ['tools/2222/**', '.github/workflows/arx-2222-build.yml', 'app/src/main/res/**']
+    paths: ['tools/2222/**', '.github/workflows/arx-2222-build.yml', 'app/src/main/res/mipmap-*/**', 'app/src/main/res/drawable-nodpi/neon_launcher*', 'app/src/main/res/values/colors.xml']
   workflow_dispatch:
 permissions:
   contents: read

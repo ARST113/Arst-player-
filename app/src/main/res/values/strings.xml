@@ -714,7 +714,7 @@
     <string name="arx_ui_mode">Mode: %1$s</string>
     <string name="arx_menu_resize">Resize / Zoom</string>
     <string name="arx_ambient_off_summary">Black bars, as filmed</string>
-    <string name="arx_ambient_glow_summary">The picture's edges light the bars</string>
+    <string name="arx_ambient_glow_summary">The edges of the picture light the bars</string>
     <string name="arx_ambient_cinema_summary">The scene, blurred, behind the picture</string>
     <string name="arx_ambient_echo_summary">Light ripples out from the picture</string>
     <string name="arx_ambient_mirror_summary">The picture reflected as on glass</string>
