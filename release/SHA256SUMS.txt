@@ -1,0 +1,2 @@
+52ae773599ca05059c64d721117010d9dbe76f91b5402296e31faef0be1e64c5  ARX.TPlayer.v2.22.2-arx1-parallel.apk
+ef8bc900b267f91540f09dfa2e79830caea66813e68c32deb4d26c02c918b2e1  ARX.TPlayer.v2.22.2-arx1-universal.apk

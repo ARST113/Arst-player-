@@ -1,0 +1,105 @@
+name: ARX 2.22.2 release
+on:
+  push:
+    branches: [arx/release-2.22.2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: arx-build
+          github-token: ${{ github.token }}
+          run-id: 51596029581
+          path: dist
+      - name: Apply public signature data and check pinned signed hashes
+        run: |
+          python3 release/restore.py
+          cp release/SHA256SUMS.txt out
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          for apk in out/*.apk; do
+            "$bt/zipalign" -c -P 16 4 "$apk"
+            "$bt/apksigner" verify --verbose --print-certs "$apk" > result
+            grep -F 'certificate SHA-256 digest: ef70c011354f03a40cdbb70626d3fb6e331748284ce99f498bf3f269279b6599' result
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-build
+          path: out/
+          retention-days: 7
+  smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone, target: google_apis, api: 35, arch: x86_64, profile: pixel_5 }
+          - { name: tv, target: android-tv, api: 33, arch: x86, profile: tv_1080p }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-build
+          path: out
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bash release/test/probe.sh
+      - name: Generate H.264 fixture
+        run: |
+          cd out
+          sha256sum -c SHA256SUMS.txt
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          mkdir -p ../evidence ../media
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=480x270:rate=15 -t 90 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -movflags +faststart ../media/arx.mp4
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-boot-timeout: 800
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash release/test/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playback-${{ matrix.name }}
+          path: evidence/
+          retention-days: 10
+  publish:
+    needs: smoke
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-build
+          path: out
+      - name: Publish stable ARX build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create v2.22.2-arx1 --target b8e2b8ad146ae0164151814f7e8401f809b3a832 --latest --title 'ARX TPlayer 2.22.2' --notes-file release/notes.md out/*.apk out/SHA256SUMS.txt
