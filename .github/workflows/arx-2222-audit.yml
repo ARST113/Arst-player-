@@ -35,13 +35,15 @@ jobs:
           REA_JADX_OPERATION_TIMEOUT_MS: '360000'
           REA_JADX_HEAP_MIB: '4096'
         run: |
+          trap 'for f in evidence/*.json; do if [ "$(stat -c%s "$f")" -lt 1000 ]; then head -c 1000 "$f"; fi; done' ERR
           mkdir -p evidence
           apk="$PWD/reference/upstream.apk"
           rea inspect-android-package "$apk" --detail complete --json > evidence/package.json
-          head -c 900 evidence/package.json
-          rea search-android-classes "$apk" com.brouken.player --detail complete --json > evidence/classes.json
+          echo "Package loaded"
+          rea search-android-classes "$apk" com.brouken.player --json > evidence/classes.json
           rea inspect-android-class "$apk" com.brouken.player.PlayerActivity --detail complete --json > evidence/player.json
           rea inspect-android-jni-bindings "$apk" --query '{"abis":["arm64-v8a","armeabi-v7a"]}' --detail complete --json > evidence/jni.json
+          rea inspect-android-method "$apk" com.brouken.player.PlayerActivity onKeyDown --detail complete --json > evidence/remote.json
           wc -c evidence/*.json
       - uses: actions/upload-artifact@v4
         if: always()
