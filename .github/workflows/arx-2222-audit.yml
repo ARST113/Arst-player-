@@ -1,0 +1,77 @@
+name: Just+ 2.22.2 / REA
+on:
+  push:
+    branches: [arx/v2.22.2-port]
+    paths: ['.github/workflows/arx-2222-audit.yml', 'tools/2222/reference.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash tools/2222/reference.sh
+      - name: Install pinned REA and headless JADX
+        run: |
+          cd reference
+          curl -fsSL --retry 3 https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar -o jadx.jar
+          echo '4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372  jadx.jar' | sha256sum -c -
+          echo "REA_JADX_MCP_JAR=$PWD/jadx.jar" >> "$GITHUB_ENV"
+          npm install --prefix "$PWD" --ignore-scripts --no-audit --no-fund --no-save rea-agents@7.1.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Inspect the complete package, its player and JNI inventory
+        env:
+          REA_JADX_OPERATION_TIMEOUT_MS: '360000'
+          REA_JADX_HEAP_MIB: '4096'
+        run: |
+          trap 'for f in evidence/*.json; do if [ "$(stat -c%s "$f")" -lt 1000 ]; then head -c 1000 "$f"; fi; done' ERR
+          mkdir -p evidence
+          apk="$PWD/reference/upstream.apk"
+          rea inspect-android-package "$apk" --detail complete --json > evidence/package.json
+          echo "Package loaded"
+          rea search-android-classes "$apk" com.brouken.player --json > evidence/classes.json
+          rea inspect-android-class "$apk" com.brouken.player.PlayerActivity --detail complete --json > evidence/player.json
+          rea inspect-android-jni-bindings "$apk" --query '{"abis":["arm64-v8a","armeabi-v7a"]}' --detail complete --json > evidence/jni.json
+          rea inspect-android-method "$apk" com.brouken.player.PlayerActivity onKeyDown --detail complete --json > evidence/remote.json
+          rea inspect-android-method "$apk" com.brouken.player.PlayerActivity m5 --detail complete --json > evidence/seek.json
+          wc -c evidence/*.json
+      - name: Decompile all DEX classes and record the coverage by file
+        run: |
+          curl -fsSL --retry 3 https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o reference/jadx.zip
+          echo "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3  reference/jadx.zip" | sha256sum -c -
+          unzip -q reference/jadx.zip -d reference/cli
+          # Decompiled R8 methods can contain gaps even after a successful decode.
+          result=0
+          bash reference/cli/bin/jadx -j 3 --no-res --show-bad-code --no-inline-anonymous --no-inline-methods --no-move-inner-classes -d reference/decompiled reference/upstream.apk >reference/jadx.log 2>&1 || result=$?
+          tail -c 700 reference/jadx.log
+          python3 - "$result" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path('reference/decompiled/sources')
+          rows = []
+          for f in sorted(root.rglob('*.java')):
+              text = f.read_text()
+              rows.append(dict(file=str(f.relative_to(root)), size=f.stat().st_size,
+                               warnings=text.count('JADX WARN:'), errors=text.count('JADX ERROR:'),
+                               skipped=text.count('Method not decompiled:')))
+          assert rows and any(i['file'].endswith('/PlayerActivity.java') for i in rows)
+          report = dict(jadx_exit=int(sys.argv[1]), files=len(rows), index=rows)
+          print('Java files:',len(rows),'with errors:',sum(bool(r['errors'] or r['skipped']) for r in rows))
+          pathlib.Path('evidence/decompilation.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: REA-JustPlus-2.22.2
+          path: evidence/
+          retention-days: 14
