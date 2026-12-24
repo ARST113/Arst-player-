@@ -1,0 +1,40 @@
+name: Java source comparison
+on:
+  push:
+    branches: [arx/java-2222-reference]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check bytecode recovery against the Java compiler
+        run: |
+          mkdir -p comparison
+          cp -a app/src comparison/base
+          cp -a app/build.gradle comparison/
+          sdk=$(find "$ANDROID_HOME/platforms" -name android.jar | grep '/android-37' | sort -V | tail -1)
+          cp "$sdk" comparison/
+          curl -fsSL --retry 3 'https://github.com/ARST113/Arst-player-/releases/download/v2.22.2-arx1/ARX.TPlayer.v2.22.2-arx1-universal.apk' -o reference.apk
+          echo 'ef8bc900b267f91540f09dfa2e79830caea66813e68c32deb4d26c02c918b2e1  reference.apk' | sha256sum -c -
+          curl -fsSL --retry 3 https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip -o jadx.zip
+          echo "1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3  jadx.zip" | sha256sum -c -
+          unzip -q jadx.zip -d cli
+          bash cli/bin/jadx -j 3 --no-res --show-bad-code --no-inline-anonymous --no-inline-methods --no-move-inner-classes --no-replace-consts --rename-flags none -d out reference.apk > jadx.log 2>&1 || tail -c 700 jadx.log
+          mv out/sources comparison/reference
+          find comparison/reference -name '*.java' > files
+          wc -l files
+          javac -J-Xmx4g -classpath "$sdk" -proc:none -d classes -Xmaxerrs 25000 @files 2> comparison/errors.txt || true
+          tail -10 comparison/errors.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          path: comparison/
+          name: java-review
+          retention-days: 1
