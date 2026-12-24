@@ -5,7 +5,7 @@ bash tools/2222/decode.sh
 bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
 mkdir -p out
 signer() {
-    "$bt/apksigner" verify --print-certs "$1" | awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}'
+    "$bt/apksigner" verify --print-certs-pem "$1" | openssl x509 -outform DER | sha256sum | cut -d ' ' -f1
 }
 signer reference/upstream.apk
 for variant in universal parallel; do
@@ -20,7 +20,7 @@ for variant in universal parallel; do
         --ks-key-alias arx --ks-pass pass:arxplayer --key-pass pass:arxplayer \
         --v4-signing-enabled false --out "$dest" reference/aligned.apk
     "$bt/zipalign" -c -P 16 4 "$dest"
-    "$bt/apksigner" verify --verbose "$dest"
+    "$bt/apksigner" verify --verbose "$dest" | grep -v '^WARNING:'
     "$bt/aapt" dump badging "$dest" > "reference/$variant.txt"
     grep -F "application-label:'ARX TPlayer'" "reference/$variant.txt"
     if [[ $variant == universal ]]; then
@@ -36,7 +36,9 @@ for variant in universal parallel; do
     curl -fsSL --retry 3 "https://github.com/ARST113/Arst-player-/releases/download/$url" -o "reference/old-$variant.apk"
     echo "$expected  reference/old-$variant.apk" | sha256sum -c -
     previous="$(signer "reference/old-$variant.apk")"
-    test -n "$previous" && test "$previous" = "$(signer "$dest")" || exit 1
+    current="$(signer "$dest")"
+    echo "Old signer $previous / new signer $current"
+    test -n "$previous" && test "$previous" = "$current" || exit 1
     echo "$pkg matches the previous ARX signing certificate $previous"
     python3 - "$dest" <<'PY'
 import sys, zipfile

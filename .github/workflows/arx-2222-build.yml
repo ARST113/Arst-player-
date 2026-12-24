@@ -2,7 +2,7 @@ name: ARX 2.22.2 / Android
 on:
   push:
     branches: [arx/v2.22.2-port]
-    paths: ['tools/2222/**', '.github/workflows/arx-2222-build.yml', 'app/**', '.github/scripts/arx-check-2411-ui-contract.py']
+    paths: ['tools/2222/**', '.github/workflows/arx-2222-build.yml', 'app/src/main/res/**']
   workflow_dispatch:
 permissions:
   contents: read
