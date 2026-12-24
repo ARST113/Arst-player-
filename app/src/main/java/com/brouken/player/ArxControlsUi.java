@@ -116,7 +116,7 @@ final class ArxControlsUi {
         card.setBackground(bg);
         card.setFocusable(true);
         card.setClickable(true);
-        card.setMinHeight(Utils.dpToPx(82));
+        card.setMinimumHeight(Utils.dpToPx(82));
         card.setPadding(Utils.dpToPx(13), Utils.dpToPx(10),
                 Utils.dpToPx(10), Utils.dpToPx(10));
         card.setForeground(Dialogs.pickerRow(ctx, Color.TRANSPARENT));
