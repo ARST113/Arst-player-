@@ -23,6 +23,7 @@ import java.util.Set;
  * knows and the path does not.
  */
 final class Favorites {
+    static void invalidateCache() { saved=null; }
 
     private static final String PREFS = "favorites";
     private static final String KEY_LIST = "list";

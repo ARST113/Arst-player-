@@ -79,6 +79,29 @@ final class PlaybackOptions {
         String key = itemKey(item, second);
         return key == null ? 0 : host.getSharedPreferences("timing",0).getFloat(key,0);
     }
+    int delay(MediaItem item) {
+        String id=itemKey(item,false);
+        return id==null?0:host.getSharedPreferences("timing",0).getInt("sound_"+id,0);
+    }
+    private void delayControl(LinearLayout body,MediaItem item,Runnable update) {
+        String id=itemKey(item,false);
+        if(id==null) return;
+        TextView amount=ArxControlsUi.caption(body.getContext(),"");
+        body.addView(amount);
+        LinearLayout row=new LinearLayout(body.getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Runnable refresh=()->amount.setText("Задержка звука для файла · "+delay(item)+" мс");
+        refresh.run();
+        for(int step:new int[]{-100,-25,0,25,100}) {
+            String title=step==0?"Сброс":step>0?"+"+step:Integer.toString(step);
+            row.addView(ArxControlsUi.action(body.getContext(),title,()->{
+                int value=step==0?0:Math.min(5000,Math.max(-5000,delay(item)+step));
+                host.getSharedPreferences("timing",0).edit().putInt("sound_"+id,value).apply();
+                refresh.run(); update.run();
+            }),new LinearLayout.LayoutParams(0,-2,1));
+        }
+        body.addView(row);
+    }
     private void choice(LinearLayout body, String label, String key, int fallback, int[] values,
                         String[] labels, Runnable changed) {
         TextView row = ArxControlsUi.action(body.getContext(),label,()->{});
@@ -126,6 +149,7 @@ final class PlaybackOptions {
                 new String[]{"2","3,5","5","7","10","15"},update);
         choice(body,"Назад после паузы, с","rewindSeconds",0,new int[]{0,5,10,15,30},null,update);
         choice(body,"Минимальная пауза, с","pauseLimit",30,new int[]{0,30,60,300,600},null,update);
+        delayControl(body,player.getCurrentMediaItem(),update);
         choice(body,"Размер субтитров, %","textPercent",100,new int[]{75,90,100,110,125,150,175,200},null,update);
         choice(body,"Высота субтитров, %","textShift",0,new int[]{0,2,5,10,15,20,30,-2,-4},null,update);
         toggle(body,"Вторая строка над основной","secondAbove",update);

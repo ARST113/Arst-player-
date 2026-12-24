@@ -419,6 +419,99 @@ public class SettingsActivity extends AppCompatActivity
     }
 
     public static class SettingsFragment extends PreferenceFragmentCompat {
+        private final androidx.activity.result.ActivityResultLauncher<String> createBackup=registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream"),
+                uri->{ if(uri!=null) backupOptions(uri,false); });
+        private final androidx.activity.result.ActivityResultLauncher<String[]> readBackup=registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                uri->{ if(uri!=null) backupOptions(uri,true); });
+        private void transfer() {
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("Перенос настроек")
+                .setItems(new String[]{"Создать защищённый файл","Восстановить из файла"},(d,i)->{
+                    try {
+                        if(i==0) createBackup.launch("ARX-settings.arx");
+                        else readBackup.launch(new String[]{"*/*"});
+                    } catch(android.content.ActivityNotFoundException e) {
+                        android.widget.Toast.makeText(requireContext(),"Установите системный файловый менеджер",
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }).show();
+        }
+        private void backupKeys(PreferenceGroup group,java.util.Set<String> allowed) {
+            for(int i=0;i<group.getPreferenceCount();i++) {
+                Preference row=group.getPreference(i);
+                if(row instanceof PreferenceGroup) backupKeys((PreferenceGroup)row,allowed);
+                else if(row.getKey()!=null) allowed.add(row.getKey());
+            }
+        }
+        private void backupOptions(android.net.Uri uri,boolean load) {
+            android.app.Activity host=requireActivity();
+            android.widget.EditText password=new android.widget.EditText(host);
+            password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            password.setHint("Пароль от 10 символов");
+            boolean[] selected={true,false,false};
+            androidx.appcompat.app.AlertDialog dialog=new androidx.appcompat.app.AlertDialog.Builder(host)
+                .setTitle(load?"Заменить выбранные данные из файла?":"Что сохранить в файле?")
+                .setMultiChoiceItems(new String[]{"Настройки плеера","Избранное","Сетевые папки и индексаторы с паролями"},
+                    selected,(d,i,value)->selected[i]=value)
+                .setView(password).setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(load?"Восстановить":"Сохранить",null).show();
+            dialog.getButton(-1).setOnClickListener(v->{
+                if(password.length()<10) { password.setError("Нужно хотя бы 10 символов"); return; }
+                if(!selected[0]&&!selected[1]&&!selected[2]) { password.setError("Выберите данные"); return; }
+                char[] pass=new char[password.length()];
+                password.getText().getChars(0,pass.length,pass,0);
+                password.setText("");
+                dialog.dismiss();
+                java.util.Set<String> allowed=new java.util.HashSet<>();
+                backupKeys(getPreferenceScreen(),allowed);
+                SettingsBackup backup=new SettingsBackup(host,allowed);
+                new Thread(()->{
+                    boolean success=false;
+                    try {
+                        if(load) backup.load(uri,pass,selected); else backup.save(uri,pass,selected);
+                        success=true;
+                    } catch(Exception ignored) {
+                        // Never log a saved location, a password, or the document's contents.
+                    } finally { java.util.Arrays.fill(pass,(char)0); }
+                    final boolean done=success;
+                    host.runOnUiThread(()->{
+                        if(host.isFinishing()||host.isDestroyed()) return;
+                        android.widget.Toast.makeText(host,done?(load?"Настройки восстановлены":"Файл сохранён"):
+                                (load?"Проверьте пароль, формат и состав копии":"Не удалось записать копию"),
+                                android.widget.Toast.LENGTH_LONG).show();
+                        if(done && load) {
+                            Favorites.invalidateCache();
+                            host.recreate();
+                        }
+                    });
+                },"settings-backup").start();
+            });
+        }
+
+        void openResult(PreferenceScreen screen, String key) {
+            if(screen==null) { openAtPreference(key,3); return; }
+            SettingsActivity host=(SettingsActivity)requireActivity();
+            SettingsFragment fragment=new SettingsFragment();
+            Bundle args=new Bundle();
+            args.putString(ARG_PREFERENCE_ROOT,screen.getKey());
+            args.putString("search_result",key);
+            fragment.setArguments(args);
+            host.openedScreenKey=screen.getKey();
+            host.getSupportFragmentManager().beginTransaction().replace(R.id.settings,fragment)
+                    .addToBackStack(null).commit();
+            host.setTitle(screen.getTitle());
+        }
+
+        private void tool(String title,int order,Runnable run) {
+            Preference row=new Preference(requireContext());
+            row.setPersistent(false);
+            row.setTitle(title);
+            row.setOrder(order);
+            row.setOnPreferenceClickListener(p -> { run.run(); return true; });
+            getPreferenceScreen().addPreference(row);
+        }
+
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -794,6 +887,11 @@ public class SettingsActivity extends AppCompatActivity
                 updateCategory.setVisible(false);
             }
 
+            if (rootKey==null) {
+                tool("Поиск по настройкам",-4,()->SettingsTools.search(this));
+                if (android.os.Build.VERSION.SDK_INT>=26) tool("Перенос настроек",-2,this::transfer);
+                tool("Возможности устройства",-3,()->SettingsTools.capabilities(requireActivity()));
+            }
             // Last, so that what it counts is the screen as it will be read.
             addResetRows();
         }
@@ -1595,6 +1693,11 @@ public class SettingsActivity extends AppCompatActivity
             });
             ViewCompat.requestApplyInsets(recyclerView);
             if (getArguments() != null) {
+                String result=getArguments().getString("search_result");
+                if(result!=null) {
+                    openAtPreference(result,3);
+                    return;
+                }
                 // A sub-screen is a replaced fragment, and a replaced fragment starts with nothing
                 // focused: the first D-pad press then goes wherever the view root guesses instead
                 // of into the list. Hand it the first row. The same is true of a screen rebuilt after

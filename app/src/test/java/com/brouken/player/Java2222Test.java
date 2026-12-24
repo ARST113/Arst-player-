@@ -82,4 +82,15 @@ public class Java2222Test {
         assertTrue(bands[peak]>.75f);
         assertTrue(peak>=20 && peak<=23);
     }
+    @Test public void backupRoundtripAndAuthentication() throws Exception {
+        byte[] source="проверка переноса".getBytes("UTF-8");
+        char[] password="test-only-roundtrip".toCharArray();
+        byte[] archive=BackupEnvelope.seal(source,password);
+        assertArrayEquals(source,BackupEnvelope.open(archive,password));
+        archive[archive.length-1]^=1;
+        try {
+            BackupEnvelope.open(archive,password);
+            fail("Damaged backup accepted");
+        } catch(javax.crypto.AEADBadTagException expected) { }
+    }
 }

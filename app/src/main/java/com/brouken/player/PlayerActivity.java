@@ -812,15 +812,18 @@ public class PlayerActivity extends Activity {
     private static final int REQUEST_SETTINGS = 100;
     public static int CONTROLLER_TIMEOUT = 3500;
     private PlaybackOptions playbackOptions;
-        private AudioScreen audioScreen;
+    private AudioScreen audioScreen;
+    private final Chapters chapters=new Chapters();
     private void updatePlaybackOptions() {
         if (audioScreen != null) audioScreen.update(player,boostProcessor);
+        if (player!=null && audioSink!=null) audioSink.itemOffsetUs=1000L*playbackOptions.delay(player.getCurrentMediaItem());
         CONTROLLER_TIMEOUT = playbackOptions.timeout();
         playerView.setControllerShowTimeoutMs(CONTROLLER_TIMEOUT);
         updateSubtitleLayout();
         applyArxPicture();
     }
     private void restoreSubtitleTiming(MediaItem item) {
+        if (audioSink!=null) audioSink.itemOffsetUs=1000L*playbackOptions.delay(item);
         applySubtitleOffset(playbackOptions.offset(item, false));
         applySecondarySubtitleOffset(playbackOptions.offset(item, true));
     }
@@ -4092,6 +4095,8 @@ public class PlayerActivity extends Activity {
             }
             return true;
         }
+
+        if (!isScaling && chapters.handle(event,this)) return true;
 
         if (isScaling) {
             final int keyCode = event.getKeyCode();
@@ -12410,6 +12415,8 @@ public class PlayerActivity extends Activity {
 
     private void showMoreMenu() {
         final List<Dialogs.MenuItem> items = new ArrayList<>();
+        if (chapters.available()) items.add(new Dialogs.MenuItem(R.drawable.ic_fast_forward_24dp,
+                "Главы", null, false, () -> chapters.show(this)));
         items.add(new Dialogs.MenuItem(R.drawable.ic_search_24dp, "Поиск раздач",
                 "TorrServer · Jackett · Prowlarr",false, () -> startActivity(new Intent(this, TorrentSearchActivity.class))));
         // The bands are divided by the rules below rather than by captions: a caption over the first of
@@ -13606,6 +13613,7 @@ public class PlayerActivity extends Activity {
         // A negative value holds the first picture for its own length. That is what asking for the sound
         // early means, not a bug to clamp away: the renderer position starts around 1e12 microseconds
         // (the period offset), so nothing here can reach zero to be clamped in the first place.
+        volatile long itemOffsetUs;
         private final long decodedOffsetUs;
         private final long passthroughOffsetUs;
 
@@ -13621,7 +13629,7 @@ public class PlayerActivity extends Activity {
         @Override
         public long getCurrentPositionUs(boolean sourceEnded) {
             final long position = super.getCurrentPositionUs(sourceEnded);
-            final long offset = passthrough ? passthroughOffsetUs : decodedOffsetUs;
+            final long offset = itemOffsetUs+(passthrough ? passthroughOffsetUs : decodedOffsetUs);
             // The sentinel is Long.MIN_VALUE: shifting it would turn "no position yet" into a number.
             if (offset == 0 || position == AudioSink.CURRENT_POSITION_NOT_SET) {
                 return position;
@@ -15293,6 +15301,7 @@ public class PlayerActivity extends Activity {
     }
 
     public void releasePlayer(boolean save) {
+        chapters.read(null,playerView);
         if (audioScreen!=null) audioScreen.reset();
         if (player != null) {
             Utils.log("release player" + (save ? ", saving" : ""));
@@ -15608,6 +15617,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onMediaItemTransition(MediaItem mediaItem, int reason) {
+            chapters.read(null,playerView);
             audioScreen.reset();
             restoreSubtitleTiming(mediaItem);
             pictureAppliedHash = Integer.MIN_VALUE;
@@ -15735,6 +15745,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onTracksChanged(Tracks tracks) {
+            chapters.read(tracks,playerView);
             audioScreen.update(player,boostProcessor);
             // Second half of restartPassthroughAudio(): the disable has provably reached the playback thread,
             // so put the audio track type back — rebuilt from the current parameters, not from a snapshot, so
@@ -18684,7 +18695,7 @@ public class PlayerActivity extends Activity {
             scrubbingNoticeable = true;
         }
         if (scrubbingNoticeable) {
-            playerView.readout(Utils.formatMilisSign(diff),
+            playerView.readout(Utils.formatMilisSign(diff)+chapters.suffix(position),
                     diff < 0 ? R.drawable.ic_rewind_24dp : R.drawable.ic_fast_forward_24dp);
         }
         seekIfLanded(position);
