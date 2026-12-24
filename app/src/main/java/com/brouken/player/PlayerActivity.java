@@ -812,12 +812,36 @@ public class PlayerActivity extends Activity {
     private static final int REQUEST_SETTINGS = 100;
     public static int CONTROLLER_TIMEOUT = 3500;
     private PlaybackOptions playbackOptions;
+    private TrackMemory trackMemory;
+    private void restoreTextChoices() {
+        if(player==null || apiAccess || !playbackOptions.rememberText()) return;
+        trackMemory.apply(player.getCurrentTracks(),(second,group,index,file)->{
+            if (file!=null && !Utils.fileExists(this,file)) return;
+            if(second) {
+                secondaryChoiceMedia=mPrefs.mediaUri;
+                if(group==null) setSecondarySubtitle(file);
+                else {
+                    Format format=group.getTrackFormat(index);
+                    if (mainTrackGroup!=null && mainTrackGroup.equals(group.getMediaTrackGroup())) return;
+                    secondaryTrackGroup=group.getMediaTrackGroup();
+                    secondaryTrackIndex=index;
+                    setSecondaryTrack(format);
+                }
+            } else {
+                forcedOnlyManualForItem=true;
+                if(file!=null) addSubtitleTrack(file);
+                else if(group==null) disableSubtitles();
+                else applySubtitle(group.getMediaTrackGroup(),index);
+            }
+        });
+    }
     private AudioScreen audioScreen;
     private final Chapters chapters=new Chapters();
     private void updatePlaybackOptions() {
         if (audioScreen != null) audioScreen.update(player,boostProcessor);
         if (player!=null && audioSink!=null) audioSink.itemOffsetUs=1000L*playbackOptions.delay(player.getCurrentMediaItem());
         CONTROLLER_TIMEOUT = playbackOptions.timeout();
+        applySleepAtEndOfItem();
         playerView.setControllerShowTimeoutMs(CONTROLLER_TIMEOUT);
         updateSubtitleLayout();
         applyArxPicture();
@@ -1678,6 +1702,7 @@ public class PlayerActivity extends Activity {
         }
         super.onCreate(savedInstanceState);
         playbackOptions = new PlaybackOptions(this);
+        trackMemory = new TrackMemory(this);
         CONTROLLER_TIMEOUT = playbackOptions.timeout();
         setContentView(shouldUseTextureView()
                 ? R.layout.activity_player_textureview : R.layout.activity_player);
@@ -6574,6 +6599,7 @@ public class PlayerActivity extends Activity {
                 : language != null && !language.isEmpty() ? language
                 : getString(R.string.audio_track_number, number);
         final StringBuilder detail = new StringBuilder(CustomDefaultTrackNameProvider.techInfo(format));
+        if((format.selectionFlags & C.SELECTION_FLAG_FORCED)!=0) detail.append(" · Forced");
         // The language belongs on the second line only when the first one is taken by a name.
         if (name != null && !name.isEmpty() && language != null && !language.isEmpty()) {
             if (detail.length() > 0) {
@@ -8943,6 +8969,7 @@ public class PlayerActivity extends Activity {
                 }
             }
         }
+        if (!apiAccess && playbackOptions.rememberText()) trackMemory.file(false,subtitleUri);
         paintSubtitle(subtitleUri);
         return true;
     }
@@ -10230,6 +10257,7 @@ public class PlayerActivity extends Activity {
         items.add(new Dialogs.MenuItem(getString(R.string.subtitle_off), null, !textEnabled && !painting,
                 () -> {
                     forcedOnlyManualForItem = true;
+                    if (!apiAccess && playbackOptions.rememberText()) trackMemory.remember(false,null);
                     rememberNestedViewerSubtitleOff();
                     disableSubtitles();
                 }));
@@ -10269,6 +10297,7 @@ public class PlayerActivity extends Activity {
                                 textEnabled && !painting && group.isTrackSelected(i),
                                 () -> {
                                     forcedOnlyManualForItem = true;
+                                    if (!apiAccess && playbackOptions.rememberText()) trackMemory.remember(false,format);
                                     rememberNestedViewerSubtitle(trackGroup, index);
                                     applySubtitle(trackGroup, index);
                                 })));
@@ -11584,6 +11613,7 @@ public class PlayerActivity extends Activity {
      * {@link #autoFillSecondarySubtitle()} stops having an opinion about it.
      */
     private void chooseSecondarySubtitle(Uri uri) {
+        if (!apiAccess && playbackOptions.rememberText()) trackMemory.file(true,uri);
         secondaryChoiceMedia = mPrefs.mediaUri;
         setSecondarySubtitle(uri);
         if (uri != null) {
@@ -11800,6 +11830,7 @@ public class PlayerActivity extends Activity {
             return;
         }
         secondaryChoiceMedia = mPrefs.mediaUri;
+        if (!apiAccess && playbackOptions.rememberText()) trackMemory.remember(true,format);
         secondaryTrackGroup = mediaGroup;
         secondaryTrackIndex = index;
         setSecondaryTrack(format);
@@ -11932,6 +11963,7 @@ public class PlayerActivity extends Activity {
         }
         requestSpeed(speed);
         mPrefs.speed = speed;
+        if (!apiAccess) playbackOptions.rememberSpeed(speed);
         updateEndsAt();
     }
 
@@ -12239,7 +12271,9 @@ public class PlayerActivity extends Activity {
     // close. Re-applied after every player rebuild (a quality switch makes a new instance).
     private void applySleepAtEndOfItem() {
         if (player != null) {
-            player.setPauseAtEndOfMediaItems(sleepAtEndOfItem);
+            boolean audio=player.getCurrentTracks().isTypeSelected(C.TRACK_TYPE_AUDIO) &&
+                    !player.getCurrentTracks().isTypeSelected(C.TRACK_TYPE_VIDEO);
+            player.setPauseAtEndOfMediaItems(sleepAtEndOfItem || !playbackOptions.autoNext(audio));
         }
     }
 
@@ -12413,7 +12447,7 @@ public class PlayerActivity extends Activity {
         }
     }
 
-    private void showMoreMenu() {
+    void showMoreMenu() {
         final List<Dialogs.MenuItem> items = new ArrayList<>();
         if (chapters.available()) items.add(new Dialogs.MenuItem(R.drawable.ic_fast_forward_24dp,
                 "Главы", null, false, () -> chapters.show(this)));
@@ -12511,6 +12545,7 @@ public class PlayerActivity extends Activity {
         // repeat a word. Every panel carries a close button now, so the line is drawn either way — and
         // an empty one reads as a mistake rather than as restraint. Not "Settings", which the panel's
         // own last row already means: one word, two destinations, is what the title said before that.
+        new MoreMenu(this,items);
         Dialogs.menu(this, ui, () -> showPickerDialog(Dialogs.openMenu()), getString(R.string.button_more), items);
     }
 
@@ -13860,6 +13895,7 @@ public class PlayerActivity extends Activity {
         // passthrough back to a mime that just failed, or the failure repeats on the same frame.
         final Set<String> revokedAudioMimes = new HashSet<>(mPrefs.revokedAudioMimes);
         revokedAudioMimes.addAll(sessionRevokedAudioMimes);
+        revokedAudioMimes.addAll(playbackOptions.decodeLocally());
         // Always subclassed (not only for the heavy-audio block/an existing revocation) so buildAudioSink
         // below can install the live AudioPassthroughDenylistSink from a device's very first play —
         // it needs to be present before any revocation exists, so a first stall can revoke into it
@@ -15617,6 +15653,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onMediaItemTransition(MediaItem mediaItem, int reason) {
+            trackMemory.reset();
             chapters.read(null,playerView);
             audioScreen.reset();
             restoreSubtitleTiming(mediaItem);
@@ -15747,6 +15784,7 @@ public class PlayerActivity extends Activity {
         public void onTracksChanged(Tracks tracks) {
             chapters.read(tracks,playerView);
             audioScreen.update(player,boostProcessor);
+            applySleepAtEndOfItem();
             // Second half of restartPassthroughAudio(): the disable has provably reached the playback thread,
             // so put the audio track type back — rebuilt from the current parameters, not from a snapshot, so
             // a track choice made in between is not clobbered. Returns early: this intermediate selection has
@@ -16067,6 +16105,7 @@ public class PlayerActivity extends Activity {
 
                     matchDisplayMode();
 
+                    if (!apiAccess) mPrefs.speed=playbackOptions.speed(mPrefs.speed);
                     if (mPrefs.speed <= 0.99f || mPrefs.speed >= 1.01f) {
                         requestSpeed(mPrefs.speed);
                     }
@@ -16074,6 +16113,7 @@ public class PlayerActivity extends Activity {
                     // kept in memory there (Prefs is non-persistent) and cleared by updateMedia, so a
                     // launcher-driven session restores its own choice and not a previous clip's.
                     setSelectedTracks(mPrefs.subtitleTrackId, mPrefs.audioTrackId);
+                    restoreTextChoices();
                     restoreVideoQuality();
                 }
             } else if (state == Player.STATE_BUFFERING) {

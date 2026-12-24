@@ -11,18 +11,19 @@ import org.json.*;
 /** Files are read and written only through the user's document picker. */
 final class SettingsBackup {
     private static final int LIMIT=4*1024*1024;
-    private static final String[] GROUPS={"settings","library","favorites","network_places","indexers"};
+    private static final String[] GROUPS={"settings","library","favorites","network_places","indexers","more_menu"};
     private final Set<String> allowed;
     private final Context app;
     SettingsBackup(Context c,Set<String> keys) {
         app=c.getApplicationContext();
         allowed=new HashSet<>(keys);
         Collections.addAll(allowed,"anime4k","controlsMs","textPercent","textShift","secondAbove",
-                "repeatPlaylist","shufflePlaylist","rewindSeconds","pauseLimit","audioSpectrum","arx_eq_enabled");
+                "repeatPlaylist","shufflePlaylist","rewindSeconds","pauseLimit","audioSpectrum","arx_eq_enabled","keepRate","savedRate","autoNextFilter","forgetText","passthroughExclusions");
     }
     private boolean allow(String group,String key) {
         switch(group) {
             case "settings": return allowed.contains(key)||key.matches("arx_eq_band_[0-9]{1,2}");
+            case "more_menu": return key.equals("hidden")||key.equals("order");
             case "library": return key.equals("sort")||key.equals("kind");
             case "favorites": return key.equals("list");
             case "network_places": return key.equals("places")||key.startsWith("secret\t");
@@ -36,7 +37,7 @@ final class SettingsBackup {
     private static boolean secret(String group,String key) {
         return (group.equals("network_places")||group.equals("indexers"))&&key.startsWith("secret");
     }
-    private static boolean include(int i,boolean[] selected) { return selected[i<=1?0:i==2?1:2]; }
+    private static boolean include(int i,boolean[] selected) { return selected[i<=1||i==5?0:i==2?1:2]; }
     void save(Uri uri,char[] pass,boolean[] selected) throws Exception {
         JSONObject root=new JSONObject();
         for(int i=0;i<GROUPS.length;i++) if(include(i,selected)) {

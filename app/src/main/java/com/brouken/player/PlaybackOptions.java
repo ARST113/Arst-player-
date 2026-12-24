@@ -24,6 +24,27 @@ final class PlaybackOptions {
         host = owner;
         prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(owner);
     }
+    boolean rememberText() { return !prefs.getBoolean("forgetText",false); }
+    boolean autoNext(boolean audio) {
+        int mode=prefs.getInt("autoNextFilter",3);
+        return (mode & (audio?2:1))!=0;
+    }
+    void rememberSpeed(float value) { if(prefs.getBoolean("keepRate",false)) prefs.edit().putFloat("savedRate",value).apply(); }
+    float speed(float fallback) { return prefs.getBoolean("keepRate",false)?prefs.getFloat("savedRate",fallback):fallback; }
+    java.util.Set<String> decodeLocally() {
+        return prefs.getStringSet("passthroughExclusions",java.util.Collections.emptySet());
+    }
+    void formats() {
+        String[] labels={"AC-3","E-AC-3","E-AC-3 JOC","TrueHD","DTS","DTS-HD","DTS Express","AAC","AC-4"};
+        String[] mimes={"audio/ac3","audio/eac3","audio/eac3-joc","audio/true-hd","audio/vnd.dts","audio/vnd.dts.hd","audio/vnd.dts.hd;profile=lbr","audio/mp4a-latm","audio/ac4"};
+        boolean[] selected=new boolean[labels.length];
+        java.util.Set<String> excluded=new java.util.HashSet<>(decodeLocally());
+        for(int i=0;i<selected.length;i++) selected[i]=!excluded.contains(mimes[i]);
+        new android.app.AlertDialog.Builder(host).setTitle("Разрешить передачу на ресивер при включённом Passthrough")
+            .setMultiChoiceItems(labels,selected,(d,i,on)->{ if(on) excluded.remove(mimes[i]); else excluded.add(mimes[i]); })
+            .setPositiveButton("Применить при следующем открытии",(d,i)->prefs.edit().putStringSet("passthroughExclusions",excluded).apply())
+            .setNegativeButton(android.R.string.cancel,null).show();
+    }
     int anime() { return prefs.getInt("anime4k", 0); }
     int timeout() { return prefs.getInt("controlsMs", 3500); }
     float textScale() { return prefs.getInt("textPercent", 100) / 100f; }
@@ -60,7 +81,7 @@ final class PlaybackOptions {
         pausedAt = -1;
         pausedItem = null;
     }
-    private String itemKey(MediaItem item, boolean second) {
+    static String itemKey(MediaItem item, boolean second) {
         if (item == null || item.localConfiguration == null) return null;
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(
@@ -145,6 +166,11 @@ final class PlaybackOptions {
                 () -> player.setRepeatMode(prefs.getInt("repeatPlaylist",0)));
         toggle(body,"Перемешать плейлист","shufflePlaylist",
                 () -> player.setShuffleModeEnabled(prefs.getBoolean("shufflePlaylist",false)));
+        choice(body,"Автопереход","autoNextFilter",3,new int[]{3,1,2,0},
+                new String[]{"Видео и музыка","Видео","Музыка","Выкл."},update);
+        toggle(body,"Запоминать скорость","keepRate",()->rememberSpeed(player.getPlaybackParameters().speed));
+        toggle(body,"Забывать выбор субтитров","forgetText",update);
+        body.addView(ArxControlsUi.action(c,"Форматы Passthrough",this::formats));
         choice(body,"Скрыть управление, с","controlsMs",3500,new int[]{2000,3500,5000,7000,10000,15000},
                 new String[]{"2","3,5","5","7","10","15"},update);
         choice(body,"Назад после паузы, с","rewindSeconds",0,new int[]{0,5,10,15,30},null,update);
