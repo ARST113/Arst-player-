@@ -93,6 +93,7 @@ final class RemoteFiles {
     }
 
     static final class KeyMismatch extends IOException { }
+    static final class LoginFailure extends IOException { }
     private static final class Pin implements HostKeyRepository {
         final String expected;
         String observed;
@@ -148,7 +149,7 @@ final class RemoteFiles {
                 ftp.setDataTimeout(18000);
                 ftp.setControlEncoding("UTF-8");
                 ftp.connect(p.host,p.port>0?p.port:21);
-                if(!ftp.login(p.user.isEmpty()?"anonymous":p.user,password)) throw new IOException("FTP login failed");
+                if(!ftp.login(p.user.isEmpty()?"anonymous":p.user,password)) throw new LoginFailure();
                 ftp.enterLocalPassiveMode();
                 if(!ftp.setFileType(org.apache.commons.net.ftp.FTP.BINARY_FILE_TYPE)) throw new IOException();
             } else {
@@ -159,6 +160,8 @@ final class RemoteFiles {
                 try { ssh.connect(10000); }
                 catch(Exception e) {
                     if(pin.observed!=null && !pin.observed.equals(pin.expected)) throw new KeyMismatch();
+                    if(pin.observed!=null && e.getMessage()!=null && e.getMessage().contains("Auth fail"))
+                        throw new LoginFailure();
                     throw e;
                 }
                 sftp=(ChannelSftp)ssh.openChannel("sftp");

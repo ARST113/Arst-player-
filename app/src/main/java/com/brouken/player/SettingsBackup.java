@@ -25,7 +25,7 @@ final class SettingsBackup {
         switch(group) {
             case "settings": return allowed.contains(key)||key.matches("arx_eq_band_[0-9]{1,2}");
             case "more_menu": return key.equals("hidden")||key.equals("order");
-            case "library": return key.equals("sort")||key.equals("kind")||key.equals("doubleBack");
+            case "library": return key.equals("sort")||key.equals("kind")||key.equals("doubleBack")||key.equals("flat")||key.equals("rowScale");
             case "favorites": return key.equals("list");
             case "network_places": return key.equals("places")||key.startsWith("pin:sftp:")||key.startsWith("secret\t");
             case "indexers": return key.matches("base[12]|secret[12]|provider");

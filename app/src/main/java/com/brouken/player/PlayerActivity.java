@@ -4583,6 +4583,17 @@ public class PlayerActivity extends Activity {
      * setting with two values, not two settings, and the panel names each of them instead. The second
      * slider is there only while there is a second line to shift.
      */
+    private void alignPhrase(boolean second) {
+        SubtitleOffset shift=second?secondarySubtitleOffset:subtitleOffset;
+        if(shift==null || player==null) return;
+        MediaItem current=player.getCurrentMediaItem();
+        SubtitleSync.show(this,player,second?secondarySubtitleTimeline:subtitleTimeline,shift.recentText(),delay->{
+            if(player==null || !java.util.Objects.equals(current,player.getCurrentMediaItem())) return;
+            playbackOptions.remember(current,second,delay);
+            if(second) applySecondarySubtitleOffset(delay); else applySubtitleOffset(delay);
+        });
+    }
+
     private void showSubtitleOffsetDialog() {
         if (player == null) {
             return;
@@ -12497,6 +12508,10 @@ public class PlayerActivity extends Activity {
             items.add(new Dialogs.MenuItem(R.drawable.ic_subtitle_offset_24dp,
                     getString(R.string.subtitle_offset_title), subtitleOffsetSummary(),
                     false, this::showSubtitleOffsetDialog));
+            if(subtitleOffsetShiftable()) items.add(new Dialogs.MenuItem(R.drawable.ic_subtitle_offset_24dp,
+                    "Синхронизация по фразе",null,false,()->alignPhrase(false)));
+            if(secondaryOffsetShiftable()) items.add(new Dialogs.MenuItem(R.drawable.ic_subtitle_offset_24dp,
+                    "Синхронизация второй строки",null,false,()->alignPhrase(true)));
         }
         if (skipOffsetReachable()) {
             // Named after the panel it opens, which is no longer only the offset: the row that said

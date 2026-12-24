@@ -213,6 +213,15 @@ final class NetworkPlaces {
      * Gives a place a new name. Nothing else moves: a place is identified by its address, and the
      * password is keyed off that too, so renaming touches one field of one line.
      */
+    static void move(Context c,Place target,int delta) {
+        List<Place> places=all(c);
+        for(int i=0;i<places.size();i++) if(places.get(i).id().equals(target.id())) {
+            int next=Math.min(places.size()-1,Math.max(0,i+delta));
+            if(next!=i){java.util.Collections.swap(places,i,next); write(c,places);}
+            break;
+        }
+    }
+
     static void rename(final Context context, final Place place, final String name) {
         final List<Place> places = all(context);
         for (int i = 0; i < places.size(); i++) {

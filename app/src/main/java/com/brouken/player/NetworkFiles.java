@@ -135,7 +135,7 @@ final class NetworkFiles {
      * answers with a status code of its own; WebDAV, being http, answers 401 or 403.
      */
     static boolean needsPassword(@Nullable final Throwable failure) {
-        if (SmbSessions.needsPassword(failure)) {
+        if (failure instanceof RemoteFiles.LoginFailure || SmbSessions.needsPassword(failure)) {
             return true;
         }
         for (Throwable t = failure; t != null; t = t.getCause() == t ? null : t.getCause()) {

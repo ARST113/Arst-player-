@@ -147,6 +147,8 @@ final class SubtitleOffset implements TextOutput {
         emit(new CueGroup(Collections.emptyList(), nowMs == C.TIME_UNSET ? 0 : nowMs * 1000));
     }
 
+    List<CueGroup> recentText() { return new ArrayList<>(groups); }
+
     @Override
     public void onCues(CueGroup cueGroup) {
         if (timeline != null) {

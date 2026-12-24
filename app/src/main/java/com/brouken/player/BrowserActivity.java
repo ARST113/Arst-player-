@@ -142,11 +142,24 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
 
     private void orderMedia(List<Item> files) {
         final int sort=getSharedPreferences("library",MODE_PRIVATE).getInt("sort",0);
+        Map<Item,Long> values=new HashMap<>();
+        if(sort>=2) for(Item item:files) {
+            String id=item.file.getUri().toString();
+            Long value;
+            if(sort<=3) value=sizes.get(id);
+            else if(sort<=5) {
+                value=dates.get(id);
+                if(value==null) value=item.file.lastModified();
+            } else {
+                value=lengths.get(id);
+                if(value==null) value=Math.max(DlnaFiles.runningTime(item.file),TorrFiles.runningTime(item.file));
+            }
+            values.put(item,value==null?0L:value);
+        }
         Collections.sort(files,(a,b) -> {
-            if (sort == 2) {
-                Long left=sizes.get(a.file.getUri().toString()), right=sizes.get(b.file.getUri().toString());
-                int order=Long.compare(right==null?0:right,left==null?0:left);
-                if (order!=0) return order;
+            if (sort>=2) {
+                int order=Long.compare(values.get(b),values.get(a));
+                if (order!=0) return sort%2==0?order:-order;
             }
             return sort==1 ? Utils.compareNatural(b.name,a.name) : Utils.compareNatural(a.name,b.name);
         });
@@ -159,7 +172,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
                 prefs.edit().putInt(key,index).apply();
                 dialog.dismiss();
                 openFolderListing=null;
-                show();
+                if(key.equals("rowScale")) recreate(); else show();
             }).show();
     }
 
@@ -693,12 +706,22 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
                 chooseLibraryOption("doubleBack","Выход из браузера","Два нажатия «Назад»","Одно нажатие «Назад»");
                 return true;
             });
+            if(tv) menu.add("Размер строк").setOnMenuItemClickListener(item->{
+                chooseLibraryOption("rowScale","Размер строк","Обычный","Мелкий","Крупный");
+                return true;
+            });
+            menu.add("Структура папок").setOnMenuItemClickListener(item->{
+                chooseLibraryOption("flat","Локальные папки","По папкам","Все файлы из подпапок одним списком");
+                return true;
+            });
             menu.add("Тип файлов").setOnMenuItemClickListener(item -> {
                 chooseLibraryOption("kind","Тип файлов","Видео, музыка и плейлисты","Видео","Музыка","Плейлисты");
                 return true;
             });
             menu.add("Сортировка").setOnMenuItemClickListener(item -> {
-                chooseLibraryOption("sort","Сортировка","По имени","По имени в обратном порядке","Сначала большие");
+                chooseLibraryOption("sort","Сортировка","По имени","По имени в обратном порядке","Сначала большие",
+                    "Сначала маленькие","Сначала новые","Сначала старые","Сначала длинные (известная длительность)",
+                    "Сначала короткие (известная длительность)");
                 return true;
             });
         }
@@ -1291,6 +1314,13 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
             labels.add(getString(R.string.browse_place_rename));
             icons.add(R.drawable.ic_edit_24dp);
             acts.add(() -> renamePlace(place));
+            if(NetworkPlaces.all(this).size()>1) {
+                for(int delta:new int[]{-1,1}) {
+                    labels.add(delta<0?"Поднять в списке":"Опустить в списке");
+                    icons.add(R.drawable.ic_tune_24dp);
+                    acts.add(()->{NetworkPlaces.move(this,place,delta);show();});
+                }
+            }
             labels.add(getString(R.string.browse_place_forget_confirm));
             // Not a bin: forgetting a server takes the row away and leaves everything on it alone.
             icons.add(R.drawable.ic_link_off_24dp);
@@ -2190,10 +2220,13 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
                     && "file".equals(folder.file.getUri().getScheme())) {
                 videoFolders();
             }
-            final List<Item> indexedRows = searching != null || folder == null ? null
+            final boolean flat=searching==null && folder!=null && !picker && !subtitles &&
+                    "file".equals(folder.file.getUri().getScheme()) &&
+                    getSharedPreferences("library",MODE_PRIVATE).getInt("flat",0)==1;
+            final List<Item> indexedRows = flat || searching != null || folder == null ? null
                     : indexedContents(pathOf(folder.file));
             final boolean indexed = indexedRows != null;
-            final List<Item> listed = indexedRows != null ? indexedRows
+            final List<Item> listed = flat ? flattened(folder.file) : indexedRows != null ? indexedRows
                     : searching != null ? matches(folder == null ? null : folder.file, searching)
                     : folder == null ? roots() : contentsOf(folder.file);
             // Read here rather than on the way in: it is a file, and the screen it belongs to is being
@@ -2740,6 +2773,26 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      * <p>What that costs: a video the media scanner has not indexed cannot be found by name. It can
      * still be reached by browsing to it, which the folder filter takes care not to prevent.
      */
+    private List<Item> flattened(DocumentFile folder) {
+        List<Item> result=new ArrayList<>();
+        java.util.ArrayDeque<DocumentFile> pending=new java.util.ArrayDeque<>();
+        java.util.HashSet<String> seen=new java.util.HashSet<>();
+        pending.add(folder);
+        while(!pending.isEmpty() && !Thread.currentThread().isInterrupted()) {
+            DocumentFile dir=pending.remove();
+            try {
+                File local=new File(dir.getUri().getPath());
+                if(!local.getCanonicalFile().equals(local.getAbsoluteFile()) || !seen.add(local.getCanonicalPath())) continue;
+            } catch(java.io.IOException ignored){continue;}
+            for(Item row:contentsOf(dir,true)) {
+                if(Thread.currentThread().isInterrupted()) return result;
+                if(row.folder) pending.add(row.file); else result.add(row);
+            }
+        }
+        orderMedia(result);
+        return result;
+    }
+
     private List<Item> matches(final DocumentFile folder, final String text) {
         final List<Item> found = new ArrayList<>();
         final String needle = text.toLowerCase();
@@ -3333,15 +3386,17 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
                 // still and the type go up and the row with them. One place, because every row in
                 // the app is this one. A tile is already as wide as its column and measures its own
                 // height, so none of this is its business.
-                view.setMinimumHeight(Utils.dpToPx(96));
+                int scale=getSharedPreferences("library",MODE_PRIVATE).getInt("rowScale",0);
+                float factor=scale==1?.8f:scale==2?1.25f:1f;
+                view.setMinimumHeight(Utils.dpToPx(Math.round(96*factor)));
                 final ViewGroup.LayoutParams lp = frame.getLayoutParams();
-                lp.width = Utils.dpToPx(136);
-                lp.height = Utils.dpToPx(77);
+                lp.width = Utils.dpToPx(Math.round(136*factor));
+                lp.height = Utils.dpToPx(Math.round(77*factor));
                 frame.setLayoutParams(lp);
-                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-                path.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                duration.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20*factor);
+                path.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16*factor);
+                meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16*factor);
+                duration.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14*factor);
             }
             // The plate every row inside a player panel wears, at the corner R3 gives a card this
             // tall: a clipped ripple, and the 2dp contour that is how this app says "focused".

@@ -110,4 +110,9 @@ public class Java2222Test {
         assertFalse(RemoteFiles.nameAllowed("a\nb"));
         assertEquals("/a\\*b\\?.mp4",RemoteFiles.literal("/a*b?.mp4"));
     }
+    @Test public void subtitleOffsetUsesPlaybackClock() {
+        assertEquals(1.25,SubtitleSync.offset(10250,9000000),.0001);
+        assertEquals(-1.25,SubtitleSync.offset(9000,10250000),.0001);
+        assertEquals(0,SubtitleSync.offset(12000,12000000),.0001);
+    }
 }
