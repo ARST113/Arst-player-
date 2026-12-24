@@ -13,14 +13,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Ensure SDK 37 is available
-        run: |
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37'
+      - run: ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
       - run: ./gradlew --no-daemon assembleRelease
       - name: Check manifests and package contents
         run: |

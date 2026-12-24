@@ -760,7 +760,7 @@
     move-result-object v15
 
     .line 231
-    const-string v3, ".apk"
+    const-string v3, "-universal.apk"
 
     .line 232
     .line 233

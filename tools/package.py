@@ -8,7 +8,9 @@ work = Path("build")
 sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
 bt = max((x for x in (sdk / "build-tools").iterdir()
           if re.fullmatch(r"\d+\.\d+\.\d+", x.name)), key=lambda x: tuple(map(int, x.name.split("."))))
-platform = sdk / "platforms/android-37/android.jar"
+platform = max((x for x in (sdk / "platforms").glob("android-*/android.jar")
+                if re.fullmatch(r"android-\d+(?:\.\d+)?", x.parent.name)),
+               key=lambda x: tuple(map(int, x.parent.name[8:].split("."))))
 def run(name, *args):
     exe = bt / (name + (".exe" if os.name == "nt" else ""))
     subprocess.run([exe, *args], check=True)
