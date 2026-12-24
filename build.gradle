@@ -1,0 +1,43 @@
+plugins { id 'base' }
+
+repositories { mavenCentral() }
+configurations { smali }
+dependencies { smali 'org.smali:smali:2.5.2' }
+
+def python = providers.gradleProperty('python').getOrElse(System.getProperty("os.name").startsWith("Windows") ? 'python' : 'python3')
+def work = layout.buildDirectory.get().asFile
+def source = file("app/src")
+
+def dexTask = { String name, List inputsList, String output ->
+    tasks.register(name, JavaExec) {
+        classpath = configurations.smali
+        mainClass = 'org.jf.smali.Main'
+        maxHeapSize = '3g'
+        inputs.files(inputsList)
+        def dest = new File(work, output)
+        outputs.file(dest)
+        doFirst { dest.parentFile.mkdirs() }
+        args(['assemble', '--api', '23', '-j', '2', '-o', dest.absolutePath] + inputsList.collect { it.absolutePath })
+    }
+}
+def secondary = dexTask('dexSecondary', [file('app/src/main/smali2')], 'common/classes2.dex')
+def resources = tasks.register('compileResources', Exec) {
+    inputs.dir(file('app/src/main/res'))
+    inputs.file('tools/package.py')
+    outputs.file(new File(work, 'common/resources.zip'))
+    commandLine python, 'tools/package.py', 'resources'
+}
+
+['universal', 'parallel'].each { variant ->
+    def title = variant.capitalize()
+    def dex = dexTask("dex${title}", [file('app/src/main/smali'), file("app/src/${variant}/smali")], "${variant}/classes.dex")
+    def apk = tasks.register("assemble${title}Release", Exec) {
+        dependsOn dex, secondary, resources
+        inputs.files('tools/package.py', "app/src/${variant}/AndroidManifest.xml", dex, secondary, resources)
+        inputs.dirs('app/src/main/assets','app/src/main/resources','app/src/main/jniLibs')
+        outputs.file(new File(work, "outputs/apk/ARX.TPlayer.v2.22.2-arx1-${variant}-unsigned.apk"))
+        commandLine python, 'tools/package.py', variant
+    }
+    tasks.named('assemble') { dependsOn apk }
+}
+tasks.register('assembleRelease') { dependsOn 'assemble' }
