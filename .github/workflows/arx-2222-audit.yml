@@ -1,0 +1,51 @@
+name: Just+ 2.22.2 / REA
+on:
+  push:
+    branches: [arx/v2.22.2-port]
+    paths: ['.github/workflows/arx-2222-audit.yml', 'tools/2222/reference.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: bash tools/2222/reference.sh
+      - name: Install pinned REA and headless JADX
+        run: |
+          cd reference
+          curl -fsSL --retry 3 https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar -o jadx.jar
+          echo '4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372  jadx.jar' | sha256sum -c -
+          echo "REA_JADX_MCP_JAR=$PWD/jadx.jar" >> "$GITHUB_ENV"
+          npm install --prefix "$PWD" --ignore-scripts --no-audit --no-fund --no-save rea-agents@7.1.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Inspect the complete package, its player and JNI inventory
+        env:
+          REA_JADX_OPERATION_TIMEOUT_MS: '360000'
+          REA_JADX_HEAP_MIB: '4096'
+        run: |
+          mkdir -p evidence
+          apk="$PWD/reference/upstream.apk"
+          rea inspect-android-package "$apk" --detail complete --json > evidence/package.json
+          head -c 900 evidence/package.json
+          rea search-android-classes "$apk" com.brouken.player --detail complete --json > evidence/classes.json
+          rea inspect-android-class "$apk" com.brouken.player.PlayerActivity --detail complete --json > evidence/player.json
+          rea inspect-android-jni-bindings "$apk" --query '{"abis":["arm64-v8a","armeabi-v7a"]}' --detail complete --json > evidence/jni.json
+          wc -c evidence/*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: REA-JustPlus-2.22.2
+          path: evidence/
+          retention-days: 14
