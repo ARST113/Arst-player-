@@ -6,7 +6,6 @@ dependencies { smali 'org.smali:smali:2.5.2' }
 
 def python = providers.gradleProperty('python').getOrElse(System.getProperty("os.name").startsWith("Windows") ? 'python' : 'python3')
 def work = layout.buildDirectory.get().asFile
-def source = file("app/src")
 
 def dexTask = { String name, List inputsList, String output ->
     tasks.register(name, JavaExec) {
@@ -34,7 +33,7 @@ def resources = tasks.register('compileResources', Exec) {
     def apk = tasks.register("assemble${title}Release", Exec) {
         dependsOn dex, secondary, resources
         inputs.files('tools/package.py', "app/src/${variant}/AndroidManifest.xml", dex, secondary, resources)
-        inputs.dirs('app/src/main/assets','app/src/main/resources','app/src/main/jniLibs')
+        inputs.files('app/src/main/assets','app/src/main/resources','app/src/main/jniLibs')
         outputs.file(new File(work, "outputs/apk/ARX.TPlayer.v2.22.2-arx1-${variant}-unsigned.apk"))
         commandLine python, 'tools/package.py', variant
     }
