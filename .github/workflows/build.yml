@@ -20,7 +20,7 @@ jobs:
           cache: gradle
       - name: Ensure SDK 37 is available
         run: |
-          test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37'
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar" || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37'
       - run: ./gradlew --no-daemon assembleRelease
       - name: Check manifests and package contents
         run: |
