@@ -19,7 +19,7 @@ jobs:
           java-version: '21'
           cache: gradle
       - run: ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
-      - run: ./gradlew --no-daemon assembleRelease
+      - run: ./gradlew --no-daemon --continue assembleRelease
       - name: Check manifests and package contents
         run: |
           bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
