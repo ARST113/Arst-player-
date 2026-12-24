@@ -1,0 +1,39 @@
+name: Export editable 2.22.2 sources once
+on:
+  push:
+    branches: [arx/import-2222-sources]
+    paths: ['.github/workflows/export-editable.yml', 'tools/export-editable.py']
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Materialize both source sets and verify coverage
+        run: |
+          bash tools/2222/decode.sh
+          for variant in universal parallel; do
+            cp -a reference/player reference/$variant
+            python3 tools/2222/overlay.py reference/$variant "$variant"
+          done
+          python3 tools/export-editable.py
+      - name: Publish only to a new source branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd export
+          git init -q -b arx/source-2.22.2
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- .
+          git commit -q -m 'Import editable ARX 2.22.2 code, XML and runtime libraries'
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/arx/source-2.22.2
