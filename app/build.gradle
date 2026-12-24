@@ -264,6 +264,13 @@ dependencies {
     def sentry_version = '8.16.0'
     implementation "io.sentry:sentry-android:$sentry_version"
     implementation project(path: ':doubletapplayerview')
-    implementation fileTree(dir: "libs", include: ["lib-*.aar"])
+    // A prepared AAR retains the Java decoder and Intel ABIs, and carries
+    // only one copy of each ARM decoder. Leave local unprepared builds usable.
+    if (project.hasProperty("arxPinnedFfmpeg")) {
+        implementation fileTree(dir: "libs", include: ["lib-*.aar"], exclude: ["lib-decoder-ffmpeg-release.aar"])
+        implementation files(rootProject.file("reference/arx-ffmpeg.aar"))
+    } else {
+        implementation fileTree(dir: "libs", include: ["lib-*.aar"])
+    }
     testImplementation 'junit:junit:4.13.2'
 }
