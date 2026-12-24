@@ -27,7 +27,7 @@ final class SettingsBackup {
             case "more_menu": return key.equals("hidden")||key.equals("order");
             case "library": return key.equals("sort")||key.equals("kind")||key.equals("doubleBack");
             case "favorites": return key.equals("list");
-            case "network_places": return key.equals("places")||key.startsWith("secret\t");
+            case "network_places": return key.equals("places")||key.startsWith("pin:sftp:")||key.startsWith("secret\t");
             case "indexers": return key.matches("base[12]|secret[12]|provider");
             default: return false;
         }

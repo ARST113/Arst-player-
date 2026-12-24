@@ -201,6 +201,8 @@ dependencies {
     // SMB 2/3 for network folders. The protocol has a real pread, so a Media3 DataSource can sit
     // straight on it — no local HTTP proxy, no Range parsing, no re-open on seek.
     implementation 'com.hierynomus:smbj:0.14.0'
+    implementation 'commons-net:commons-net:3.11.1'
+    implementation 'com.github.mwiede:jsch:0.2.21'
     // Asks a host which shares it has (NetShareEnumAll over the IPC$ pipe). smbj gives the pipe
     // and nothing above it - no DCERPC at all - and without this a found host is an address with
     // the folder name left to guess, which on a remote is where the feature would be given up on.

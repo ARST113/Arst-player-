@@ -233,7 +233,7 @@ final class NetworkPlaces {
             }
         }
         write(context, places);
-        prefs(context).edit().remove(secretKey(place)).apply();
+        prefs(context).edit().remove(secretKey(place)).remove("pin:"+place.id()).apply();
     }
 
     /** The user saved for this address, or an empty string when it is browsed anonymously. */
@@ -255,6 +255,7 @@ final class NetworkPlaces {
     /** The saved place an {@code smb://host[/share/...]} address belongs to, or null. */
     @Nullable
     static Place forUri(final Context context, final Uri uri) {
+        if(RemoteFiles.speaks(uri)) return RemoteFiles.place(context,uri);
         if (uri.getHost() == null) {
             return null;
         }
@@ -275,6 +276,7 @@ final class NetworkPlaces {
     private static Place find(final Context context, final String host, final String share) {
         Place onHost = null;
         for (final Place place : all(context)) {
+            if ("ftp".equals(place.scheme) || "sftp".equals(place.scheme)) continue;
             if (!place.host.equalsIgnoreCase(host)) {
                 continue;
             }
@@ -306,6 +308,15 @@ final class NetworkPlaces {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    static String remotePassword(Context context,Place place) {
+        return decrypt(prefs(context).getString(secretKey(place),""));
+    }
+    static String pin(Context context,Place place) {
+        return prefs(context).getString("pin:"+place.id(),"");
+    }
+    static void trust(Context context,Place place,String fingerprint) {
+        prefs(context).edit().putString("pin:"+place.id(),fingerprint).apply();
+    }
     private static String secretKey(final Place place) {
         return "secret\t" + place.id();
     }

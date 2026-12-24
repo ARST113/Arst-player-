@@ -29,7 +29,7 @@ final class NetworkFiles {
     /** True for the addresses this app reaches over a network of its own accord. */
     static boolean isNetwork(@Nullable final Uri uri) {
         final String scheme = uri == null ? null : uri.getScheme();
-        return SmbSessions.SCHEME.equals(scheme) || DavFiles.SCHEME.equals(scheme)
+        return RemoteFiles.speaks(uri) || SmbSessions.SCHEME.equals(scheme) || DavFiles.SCHEME.equals(scheme)
                 || DavFiles.SCHEME_SECURE.equals(scheme) || DlnaFiles.SCHEME.equals(scheme)
                 || TorrFiles.SCHEME.equals(scheme) || TorrFiles.SCHEME_SECURE.equals(scheme);
     }
@@ -78,6 +78,7 @@ final class NetworkFiles {
         if (TorrFiles.speaks(uri)) {
             return TorrFiles.folder(context, uri, name);
         }
+        if(RemoteFiles.speaks(uri)) return RemoteFiles.folder(context,uri,name);
         return DavFiles.speaks(uri)
                 ? DavFiles.folder(context, uri, name)
                 : SmbFiles.folder(context, uri, name);
@@ -92,6 +93,7 @@ final class NetworkFiles {
         if (TorrFiles.speaks(uri)) {
             return TorrFiles.parent(context, uri);
         }
+        if(RemoteFiles.speaks(uri)) return RemoteFiles.parent(context,uri);
         return DavFiles.speaks(uri) ? DavFiles.parent(context, uri) : SmbFiles.parent(context, uri);
     }
 

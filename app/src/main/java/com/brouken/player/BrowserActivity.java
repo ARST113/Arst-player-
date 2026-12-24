@@ -1013,7 +1013,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      * of the app uses; the password goes to the keystore and never into the address the app keeps.
      */
     /** Which protocol a typed place speaks. */
-    private enum Kind { SMB, WEBDAV, TORRSERVER }
+    private enum Kind { SMB, WEBDAV, TORRSERVER, FTP, SFTP }
 
     /**
      * Which of them is being added, asked before the address rather than read off it.
@@ -1029,7 +1029,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      */
     private void askForKind() {
         Dialogs.choice(this, getString(R.string.browse_place_kind),
-                java.util.Arrays.<CharSequence>asList("SMB", "WebDAV", "TorrServer"),
+                java.util.Arrays.<CharSequence>asList("SMB", "WebDAV", "TorrServer", "FTP", "SFTP"),
                 which -> askForPlace(Kind.values()[which]));
     }
 
@@ -1040,6 +1040,8 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
         // shows none of them.
         final String example;
         switch (kind) {
+            case FTP: example="ftp://192.168.0.10:21/media"; break;
+            case SFTP: example="sftp://192.168.0.10:22/media"; break;
             case WEBDAV:
                 example = "https://host:8080/dav";
                 break;
@@ -1114,6 +1116,8 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
         }
         final String scheme;
         switch (kind) {
+            case FTP: scheme="ftp"; if(port==0) port=21; break;
+            case SFTP: scheme="sftp"; if(port==0) port=22; break;
             case WEBDAV:
                 scheme = secure ? DavFiles.SCHEME_SECURE : DavFiles.SCHEME;
                 break;
@@ -1130,7 +1134,43 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
         }
         final String label = !name.isEmpty() ? name
                 : path.isEmpty() ? hostOnly : hostOnly + "/" + path;
-        savePlace(new NetworkPlaces.Place(scheme, label, hostOnly, port, path, user), password);
+        NetworkPlaces.Place place=new NetworkPlaces.Place(scheme,label,hostOnly,port,path,user);
+        if(kind==Kind.FTP || kind==Kind.SFTP) {
+            if(port<1 || port>65535 || hostOnly.isEmpty() || hostOnly.contains("@") || hostOnly.contains("?")
+                    || hostOnly.contains("#") || (kind==Kind.SFTP && user.isEmpty())
+                    || (hostOnly+label+path+user).matches("(?s).*[\r\n\t].*")) {
+                android.widget.Toast.makeText(this,"Проверьте адрес, порт и имя пользователя",android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            if(kind==Kind.SFTP) {
+                readers.execute(()->{
+                    try {
+                        String observed=RemoteFiles.fingerprint(place);
+                        String known=NetworkPlaces.pin(this,place);
+                        runOnUiThread(()->{
+                            if(isFinishing() || isDestroyed()) return;
+                            if(!known.isEmpty() && !known.equals(observed)) { keyMismatch(); return; }
+                            new MaterialAlertDialogBuilder(this).setTitle("Ключ SFTP · "+place.host)
+                                .setMessage("Сверьте отпечаток с владельцем сервера перед подключением.\n\n"+observed)
+                                .setNegativeButton(android.R.string.cancel,null)
+                                .setPositiveButton("Доверять",(d,i)->{
+                                    NetworkPlaces.trust(this,place,observed);
+                                    savePlace(place,password);
+                                }).show();
+                        });
+                    } catch(Exception e) {
+                        runOnUiThread(()->android.widget.Toast.makeText(this,"Не удалось получить ключ SFTP",android.widget.Toast.LENGTH_LONG).show());
+                    }
+                });
+            } else {
+                new MaterialAlertDialogBuilder(this).setTitle("FTP")
+                    .setMessage("FTP передаёт пароль и файлы без шифрования. Используйте только доверенную сеть.")
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton("Добавить",(d,i)->savePlace(place,password)).show();
+            }
+            return;
+        }
+        savePlace(place,password);
     }
 
     private void savePlace(final NetworkPlaces.Place place, final String password) {
@@ -1144,7 +1184,16 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
      * failure the person can do something about from here, so it asks for one rather than reporting
      * a folder with nothing in it — which is what the same empty list would otherwise look like.
      */
+    private void keyMismatch() {
+        new MaterialAlertDialogBuilder(this).setTitle("Ключ SFTP изменился")
+                .setMessage("Подключение остановлено. Проверьте ключ у владельца сервера. Для нового ключа удалите подключение и добавьте его заново.")
+                .setPositiveButton(android.R.string.ok,null).show();
+    }
     private void blamePlace(final Throwable why) {
+        if(why instanceof RemoteFiles.KeyMismatch) {
+            showBlank(R.string.browse_place_unreachable,false);
+            keyMismatch(); return;
+        }
         final Item folder = trail.isEmpty() ? null : trail.get(trail.size() - 1);
         final NetworkPlaces.Place place =
                 folder == null ? null : NetworkPlaces.forUri(this, folder.file.getUri());
@@ -2697,7 +2746,7 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
         if (folder != null && (folder instanceof NetworkDocumentFile || mediaKind()!=1)) {
             String scheme=folder.getUri().getScheme();
             boolean network=folder instanceof NetworkDocumentFile;
-            boolean descend=!network || SmbSessions.SCHEME.equals(scheme)
+            boolean descend=!network || RemoteFiles.speaks(folder.getUri()) || SmbSessions.SCHEME.equals(scheme)
                     || DavFiles.SCHEME.equals(scheme) || DavFiles.SCHEME_SECURE.equals(scheme);
             java.util.ArrayDeque<DocumentFile> pending = new java.util.ArrayDeque<>();
             java.util.HashSet<String> seen = new java.util.HashSet<>();

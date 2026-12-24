@@ -58,25 +58,28 @@ final class SmbDataSource extends BaseDataSource {
 
         @Override
         public DataSource createDataSource() {
-            return new Switch(new SmbDataSource(context), fallback.createDataSource());
+            return new Switch(new SmbDataSource(context), new RemoteFiles.Source(context), fallback.createDataSource());
         }
     }
 
     private static final class Switch implements DataSource {
 
         private final SmbDataSource smb;
+        private final RemoteFiles.Source remote;
         private final DataSource fallback;
 
         @Nullable
         private DataSource chosen;
 
-        Switch(final SmbDataSource smb, final DataSource fallback) {
+        Switch(final SmbDataSource smb, final RemoteFiles.Source remote, final DataSource fallback) {
+            this.remote=remote;
             this.smb = smb;
             this.fallback = fallback;
         }
 
         @Override
         public void addTransferListener(final TransferListener listener) {
+            remote.addTransferListener(listener);
             smb.addTransferListener(listener);
             fallback.addTransferListener(listener);
         }
@@ -84,7 +87,7 @@ final class SmbDataSource extends BaseDataSource {
         @Override
         public long open(final DataSpec dataSpec) throws IOException {
             Assertions.checkState(chosen == null);
-            chosen = SmbSessions.SCHEME.equals(dataSpec.uri.getScheme()) ? smb : fallback;
+            chosen = RemoteFiles.speaks(dataSpec.uri) ? remote : SmbSessions.SCHEME.equals(dataSpec.uri.getScheme()) ? smb : fallback;
             return chosen.open(dataSpec);
         }
 

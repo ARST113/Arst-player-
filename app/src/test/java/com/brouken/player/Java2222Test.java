@@ -102,4 +102,12 @@ public class Java2222Test {
         assertEquals("always",MediaFiles.contractMode("always"));
         assertEquals("ask_every",MediaFiles.contractMode("askEvery"));
     }
+    @Test public void remotePathsAreLiteral() {
+        assertTrue(RemoteFiles.nameAllowed("Папка [2026]"));
+        assertFalse(RemoteFiles.nameAllowed(".."));
+        assertFalse(RemoteFiles.nameAllowed("a/b"));
+        assertFalse(RemoteFiles.nameAllowed("a\rb"));
+        assertFalse(RemoteFiles.nameAllowed("a\nb"));
+        assertEquals("/a\\*b\\?.mp4",RemoteFiles.literal("/a*b?.mp4"));
+    }
 }
