@@ -2,6 +2,7 @@ name: Java source comparison
 on:
   push:
     branches: [arx/java-2222-reference]
+    paths: ['tools/review-source']
 permissions:
   contents: read
 jobs:
