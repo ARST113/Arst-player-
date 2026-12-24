@@ -230,4 +230,5 @@ def intelAudio = tasks.register('extractIntelAudio', Sync) {
     }
     into layout.buildDirectory.dir('generated/intelAudio')
 }
-android.sourceSets.debug.jniLibs.srcDir(intelAudio)
+android.sourceSets.debug.jniLibs.srcDir('build/generated/intelAudio')
+tasks.named('preBuild').configure { dependsOn intelAudio }

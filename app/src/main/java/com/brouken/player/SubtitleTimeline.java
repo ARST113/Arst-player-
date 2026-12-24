@@ -95,7 +95,7 @@ final class SubtitleTimeline {
         }
         try {
             final Format format = new Format.Builder().setSampleMimeType(mimeType).build();
-            final SubtitleParser.Factory factory = new DefaultSubtitleParserFactory();
+            final SubtitleParser.Factory factory = new io.github.peerless2012.ass.StyledSubtitles();
             if (!factory.supportsFormat(format)) {
                 return null;
             }

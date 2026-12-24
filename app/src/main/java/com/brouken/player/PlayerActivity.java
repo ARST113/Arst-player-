@@ -13786,7 +13786,7 @@ public class PlayerActivity extends Activity {
         // Set rather than left to the default so Dv7Converter can hand the very same instance to the
         // Matroska extractor it re-creates — subtitle parsing is a constructor argument there, and
         // matching it by construction beats matching Media3's defaults from memory.
-        final SubtitleParser.Factory subtitleParserFactory = new DefaultSubtitleParserFactory();
+        final SubtitleParser.Factory subtitleParserFactory = new io.github.peerless2012.ass.StyledSubtitles();
         // https://github.com/google/ExoPlayer/issues/8571
         DefaultExtractorsFactory extractorsFactory = new DefaultExtractorsFactory()
                 .setSubtitleParserFactory(subtitleParserFactory)
