@@ -1,0 +1,41 @@
+name: ARX Java / 2.22.2 backports
+on:
+  push:
+    branches: [arx/v2.22.2-port]
+    paths: ['app/**', '.github/workflows/arx-2222-source.yml', '.github/scripts/arx-check-*.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Verify the ARX resource and remote contracts
+        run: |
+          python3 .github/scripts/arx-check-tv-center.py
+          python3 .github/scripts/arx-check-2411-ui-contract.py
+      - name: Verify the 2.22.2 video binaries and install matching audio JNI
+        run: |
+          bash tools/2222/reference.sh
+          for abi in arm64-v8a armeabi-v7a; do
+            libs="app/src/main/jniLibs/$abi"
+            unzip -p reference/upstream.apk "lib/$abi/libffvideoJNI.so" | cmp - "$libs/libffvideoJNI.so"
+            unzip -p reference/upstream.apk "lib/$abi/libffmpegJNI.so" > "$libs/libffmpegJNI.so"
+          done
+      - name: Compile both packages and run the complete JVM suite
+        run: bash gradlew --no-daemon :app:testLatestUniversalDebugUnitTest :app:assembleLatestUniversalRelease :app:assembleLatestParallelRelease
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: java-test-results
+          path: app/build/test-results/**/*.xml
+          retention-days: 10

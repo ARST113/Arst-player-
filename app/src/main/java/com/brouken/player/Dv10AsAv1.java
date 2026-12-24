@@ -16,7 +16,6 @@ import androidx.media3.extractor.ForwardingExtractor;
 import androidx.media3.extractor.ForwardingExtractorOutput;
 import androidx.media3.extractor.ForwardingExtractorsFactory;
 import androidx.media3.extractor.ForwardingTrackOutput;
-import androidx.media3.extractor.SeekMap;
 import androidx.media3.extractor.TrackOutput;
 
 import java.util.List;
@@ -63,34 +62,20 @@ final class Dv10AsAv1 extends ForwardingExtractorsFactory {
 
     @Override
     public Extractor[] createExtractors() {
-        return wrap(super.createExtractors(), null);
+        return wrap(super.createExtractors());
     }
 
     @Override
     public Extractor[] createExtractors(Uri uri, Map<String, List<String>> responseHeaders) {
-        return wrap(super.createExtractors(uri, responseHeaders), uri);
+        return wrap(super.createExtractors(uri, responseHeaders));
     }
 
-    private static Extractor[] wrap(Extractor[] extractors, @Nullable Uri uri) {
+    private static Extractor[] wrap(Extractor[] extractors) {
         for (int i = 0; i < extractors.length; i++) {
             extractors[i] = new ForwardingExtractor(extractors[i]) {
                 @Override
                 public void init(ExtractorOutput output) {
                     super.init(new ForwardingExtractorOutput(output) {
-                        /**
-                         * The one place in the app where the file's own table of sync points passes
-                         * by. A progressive extractor builds it from the container - Matroska's Cues,
-                         * MP4's stss - and hands it over before the first sample, so keeping a
-                         * reference costs no read of its own. {@link PlayerActivity} asks it where the
-                         * keyframes are, so a seek by the remote can be aimed at one instead of
-                         * decoding its way to a time that lies between two.
-                         */
-                        @Override
-                        public void seekMap(SeekMap seekMap) {
-                            PlayerActivity.rememberSeekMap(uri, seekMap);
-                            super.seekMap(seekMap);
-                        }
-
                         @Override
                         public TrackOutput track(int id, int type) {
                             final TrackOutput track = super.track(id, type);
