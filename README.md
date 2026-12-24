@@ -1,12 +1,16 @@
-# ARX TPlayer — открытая реконструкция Just+ Player
+# ARX TPlayer · 2.22.2 Preview
 
-[![Latest ARX release](https://img.shields.io/github/v/release/ARST113/Arst-player-?label=ARX%20TPlayer&logo=github)](https://github.com/ARST113/Arst-player-/releases/latest)
+В этой ветке есть две сборки для Android и Android TV. Готовые APK **2.22.2-arx1-preview** создаются из проверенного релиза Just+ через Apktool. Java-проект **2.4.11-arx2-backports** содержит выборочные доработки. Обе версии сохраняют интеграцию с плейлистами Lampa и фирменное оформление ARX.
 
-**Актуальная ветка:** [master](https://github.com/ARST113/Arst-player-/tree/master) · **Загрузить:** [последний релиз ARX](https://github.com/ARST113/Arst-player-/releases/latest) · [исходный код](https://github.com/ARST113/Arst-player-).
+[Разбор APK, тесты, контрольные суммы и команды сборки](docs/ARX-2.22.2.md) · [Скачать архив из GitHub Actions](https://github.com/ARST113/Arst-player-/actions/runs/51583196530/artifacts/17766951931) · [Последний стабильный релиз](https://github.com/ARST113/Arst-player-/releases/latest)
 
-ARX TPlayer — независимая сборка видеоплеера для Android и Android TV с открытым реконструируемым кодом, собственным оформлением, исправлениями, интеграцией Lampa и каналом обновлений. Происхождение от Just+ Player и Just (Video) Player сохраняется в разделе Credits.
+| Если установлен | Выберите |
+| --- | --- |
+| Основной ARX 2.4.4 | Universal |
+| ARX 2.4.11 Parallel | Parallel |
+| Официальный Just+ | Parallel для установки рядом |
 
-**Важно о выпуске 2.4.1-arx1:** подтверждены сборка, базовое воспроизведение, субтитры, AVI, управление на эмуляторе Android TV и обновление FFmpeg audio JNI. Однако новые возможности оригинального Just+ 2.4.x (встроенный эквалайзер, DD/DD+ encoding, управление параметрами изображения, Ambient Light и DRM) **ещё не портированы полностью**. Не следует считать ARX побайтовой или функциональной копией исходного APK. Подробности: [трекер соответствия 2.4.1](docs/ARX-2.4.1-port.md).
+Сборку для проверки подписали прежним публичным тестовым ключом ARX. Сверяйте SHA-256 по документу выше. Архив Actions хранится 30 дней и может потребовать входа в GitHub. Базовый проект выпущен под [Unlicense](LICENSE). Авторство Just+ Player и Just (Video) Player сохраняется.
 
 ---
 
@@ -32,7 +36,7 @@ It is a fork of [Just (Video) Player](https://github.com/moneytoo/Player) by Mar
 
 ## Возможности базового проекта Just+
 
-Ниже сохранено описание функций исходного семейства Just+. Реальная поддержка каждой функции в ARX зависит от степени её переноса; для отличий актуальной версии см. [документ соответствия](docs/ARX-2.4.1-port.md).
+Здесь сохранено историческое описание базового проекта. Состав и ограничения выпуска 2.22.2 приведены в [техническом разборе](docs/ARX-2.22.2.md).
 
 **Files and network folders**
 
@@ -161,14 +165,7 @@ HDR (HDR10+ and Dolby Vision) playback on compatible hardware. AC-4 audio works 
 
 ## Build
 
-JDK 17 and the Gradle wrapper:
-
-```bash
-./gradlew assembleLatestUniversalDebug   # debug APK
-./gradlew build                          # what CI runs
-```
-
-Two flavour dimensions: `targetSdk` (`latest` = targetSdk 36, `legacy` = targetSdk 29 for legacy storage access) × `distribution` (`universal` with the in-app updater, `amazon`, `accrescent`). `latestUniversal` is the one that gets released.
+See [build instructions for the binary preview and the Java project](docs/ARX-2.22.2.md). The workflows use JDK 21. Gradle builds the Java backports. The 2.22.2 preview uses the pinned official APK, the ARX resource overlay, zipalign and apksigner.
 
 `app/libs/lib-*.aar` are **prebuilt binaries** — an ExoPlayer core plus the ffmpeg, AV1, IAMF and MPEG-H decoder extensions. They are what makes AC3/DTS/TrueHD work, and their version has to stay in step with `media3_version` in `app/build.gradle`. All but one are taken as upstream publishes them; the AV1 one carries a rebuilt native library for 10-bit AV1. See [`app/libs/README.md`](app/libs/README.md).
 

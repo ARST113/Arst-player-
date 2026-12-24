@@ -9,3 +9,10 @@
 .cxx
 local.properties
 __pycache__/
+
+# Local Just+ inspection, APKs and emulator fixtures
+/reference/
+/out/
+/probe/
+/evidence/
+/media/
