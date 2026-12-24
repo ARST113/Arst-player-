@@ -310,7 +310,7 @@ final class NetworkPlaces {
         return "secret\t" + place.id();
     }
 
-    private static String encrypt(final String plain) {
+    static String encrypt(final String plain) {
         if (plain == null || plain.isEmpty()) {
             return "";
         }
@@ -330,7 +330,7 @@ final class NetworkPlaces {
         }
     }
 
-    private static String decrypt(final String stored) {
+    static String decrypt(final String stored) {
         if (stored.isEmpty()) {
             return "";
         }

@@ -326,9 +326,19 @@ final class TorrFiles {
 
     /** Hands the server a magnet link or a torrent URL to take on. */
     static void add(final Context context, final Uri place, final String link) throws IOException {
+        addAndGetHash(context, place, link);
+    }
+
+    static String addAndGetHash(Context context, Uri place, String link) throws IOException {
         try {
-            command(context, place, TORRENTS, new JSONObject().put("action", "add").put("link", link)
+            String result = command(context, place, TORRENTS, new JSONObject().put("action", "add").put("link", link)
                     .put("save_to_db", true));
+            try {
+                String hash = new JSONObject(result).optString("hash","");
+                if (hash.matches("(?i)[a-f0-9]{40,64}")) return hash;
+            } catch (org.json.JSONException ignored) { }
+            java.util.regex.Matcher magnet = java.util.regex.Pattern.compile("(?i)btih:([0-9a-f]{40})").matcher(link);
+            return magnet.find() ? magnet.group(1) : "";
         } catch (final org.json.JSONException e) {
             throw new IOException(e);
         }

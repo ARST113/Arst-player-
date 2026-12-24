@@ -661,6 +661,10 @@ public class BrowserActivity extends AppCompatActivity implements Dialogs.Chrome
     @Override
     public boolean onCreateOptionsMenu(final Menu menu) {
         getMenuInflater().inflate(R.menu.browse, menu);
+        if (!picker) menu.add("Поиск раздач").setOnMenuItemClickListener(item -> {
+            startActivity(new Intent(this, TorrentSearchActivity.class));
+            return true;
+        });
         // Two things behind the dots: somewhere to open, and the app's own screen. A rule between them
         // is what the reference draws and what the panels in the player already do with a group.
         MenuCompat.setGroupDividerEnabled(menu, true);

@@ -1,0 +1,132 @@
+package com.brouken.player;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.SystemClock;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+
+final class PlaybackOptions {
+    private final Activity host;
+    private final SharedPreferences prefs;
+    private long pausedAt = -1;
+    private MediaItem pausedItem;
+
+    PlaybackOptions(Activity owner) {
+        host = owner;
+        prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(owner);
+    }
+    int anime() { return prefs.getInt("anime4k", 0); }
+    int timeout() { return prefs.getInt("controlsMs", 3500); }
+    float textScale() { return prefs.getInt("textPercent", 100) / 100f; }
+    float textShift() { return prefs.getInt("textShift", 0) / 100f; }
+    boolean above() { return prefs.getBoolean("secondAbove", false); }
+    void prepare(ExoPlayer player) {
+        player.setRepeatMode(prefs.getInt("repeatPlaylist", Player.REPEAT_MODE_OFF));
+        player.setShuffleModeEnabled(prefs.getBoolean("shufflePlaylist",false));
+        pausedItem = null;
+        pausedAt = -1;
+    }
+    static long resumePosition(long position, long elapsed, int minSeconds, int rewindSeconds) {
+        if (rewindSeconds <= 0 || elapsed < minSeconds * 1000L) return position;
+        return Math.max(0, position - rewindSeconds * 1000L);
+    }
+    void playback(ExoPlayer player, boolean play, int reason) {
+        if (player == null) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!play) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST &&
+                    player.getPlaybackState() == Player.STATE_READY && !player.isCurrentMediaItemLive()) {
+                pausedAt = now;
+                pausedItem = player.getCurrentMediaItem();
+            } else pausedAt = -1;
+            return;
+        }
+        if (pausedAt >= 0 && pausedItem != null && pausedItem.equals(player.getCurrentMediaItem())
+                && player.isCurrentMediaItemSeekable() && !player.isPlayingAd()) {
+            long position = player.getCurrentPosition();
+            long target = resumePosition(position, now - pausedAt, prefs.getInt("pauseLimit",30),
+                    prefs.getInt("rewindSeconds",0));
+            if (position != target) player.seekTo(target);
+        }
+        pausedAt = -1;
+        pausedItem = null;
+    }
+    private String itemKey(MediaItem item, boolean second) {
+        if (item == null || item.localConfiguration == null) return null;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(
+                    item.localConfiguration.uri.toString().getBytes(StandardCharsets.UTF_8));
+            return (second ? "second_" : "main_") + android.util.Base64.encodeToString(digest, 11);
+        } catch (java.security.NoSuchAlgorithmException e) { throw new AssertionError(e); }
+    }
+    void remember(MediaItem item, boolean second, double value) {
+        String key = itemKey(item, second);
+        if (key == null) return;
+        SharedPreferences.Editor edit = host.getSharedPreferences("timing",0).edit();
+        if (value == 0) edit.remove(key); else edit.putFloat(key,(float)value);
+        edit.apply();
+    }
+    double offset(MediaItem item, boolean second) {
+        String key = itemKey(item, second);
+        return key == null ? 0 : host.getSharedPreferences("timing",0).getFloat(key,0);
+    }
+    private void choice(LinearLayout body, String label, String key, int fallback, int[] values,
+                        String[] labels, Runnable changed) {
+        TextView row = ArxControlsUi.action(body.getContext(),label,()->{});
+        Runnable refresh = () -> {
+            int value = prefs.getInt(key, fallback);
+            for (int i=0;i<values.length;i++) if (values[i]==value)
+                row.setText(label + " · " + (labels == null ? Integer.toString(value) : labels[i]));
+        };
+        refresh.run();
+        row.setOnClickListener(v -> {
+            int current = prefs.getInt(key, fallback), next = 0;
+            for (int i=0; i<values.length; i++) if (values[i]==current) next=(i+1)%values.length;
+            prefs.edit().putInt(key,values[next]).apply();
+            refresh.run();
+            changed.run();
+        });
+        body.addView(row);
+    }
+    private void toggle(LinearLayout body, String title, String key, Runnable changed) {
+        TextView row = ArxControlsUi.action(body.getContext(),title,()->{});
+        Runnable refresh = () -> row.setText(title + " · " + (prefs.getBoolean(key,false) ? "Вкл." : "Выкл."));
+        row.setOnClickListener(v -> {
+            prefs.edit().putBoolean(key,!prefs.getBoolean(key,false)).apply();
+            refresh.run();
+            changed.run();
+        });
+        refresh.run();
+        body.addView(row);
+    }
+
+    void show(ExoPlayer player, Runnable update) {
+        Context c = ArxControlsUi.context(host);
+        LinearLayout body = ArxControlsUi.column(c);
+        body.addView(ArxControlsUi.caption(c,"Нажмите на параметр для смены значения"));
+        choice(body,"Anime4K · SDR","anime4k",0,new int[]{0,1,2,3},
+                new String[]{"Выкл.","Быстро","Качество ×2","Мягко ×2"},update);
+        choice(body,"Повтор","repeatPlaylist",0,new int[]{0,1,2},
+                new String[]{"Выкл.","Один файл","Весь список"},
+                () -> player.setRepeatMode(prefs.getInt("repeatPlaylist",0)));
+        toggle(body,"Перемешать плейлист","shufflePlaylist",
+                () -> player.setShuffleModeEnabled(prefs.getBoolean("shufflePlaylist",false)));
+        choice(body,"Скрыть управление, с","controlsMs",3500,new int[]{2000,3500,5000,7000,10000,15000},
+                new String[]{"2","3,5","5","7","10","15"},update);
+        choice(body,"Назад после паузы, с","rewindSeconds",0,new int[]{0,5,10,15,30},null,update);
+        choice(body,"Минимальная пауза, с","pauseLimit",30,new int[]{0,30,60,300,600},null,update);
+        choice(body,"Размер субтитров, %","textPercent",100,new int[]{75,90,100,110,125,150,175,200},null,update);
+        choice(body,"Высота субтитров, %","textShift",0,new int[]{0,2,5,10,15,20,30,-2,-4},null,update);
+        toggle(body,"Вторая строка над основной","secondAbove",update);
+        ArxControlsUi.sheet(host,"Настройки воспроизведения",body);
+    }
+}

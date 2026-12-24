@@ -78,6 +78,8 @@
              in recents, and since the URI differs the system keeps it beside the next episode's task instead
              of collapsing them — an episode-per-card pile, each card relaunching a stale link. Dropping the
              task once its last activity is gone leaves exactly the one card of a player still running. -->
+        <activity android:name=".TorrentSearchActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity
             android:name=".PlayerActivity"
             android:autoRemoveFromRecents="true"
@@ -86,6 +88,15 @@
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
             tools:targetApi="n">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

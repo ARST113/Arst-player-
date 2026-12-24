@@ -810,7 +810,18 @@ public class PlayerActivity extends Activity {
     static final String EXTRA_JOIN_CODE = "join_code";
     static final String EXTRA_JOIN_PASSWORD = "join_password";
     private static final int REQUEST_SETTINGS = 100;
-    public static final int CONTROLLER_TIMEOUT = 3500;
+    public static int CONTROLLER_TIMEOUT = 3500;
+    private PlaybackOptions playbackOptions;
+    private void updatePlaybackOptions() {
+        CONTROLLER_TIMEOUT = playbackOptions.timeout();
+        playerView.setControllerShowTimeoutMs(CONTROLLER_TIMEOUT);
+        updateSubtitleLayout();
+        applyArxPicture();
+    }
+    private void restoreSubtitleTiming(MediaItem item) {
+        applySubtitleOffset(playbackOptions.offset(item, false));
+        applySecondarySubtitleOffset(playbackOptions.offset(item, true));
+    }
     // Media3's own DURATION_FOR_HIDING_ANIMATION_MS — see fadeChrome, which has to match it.
     private static final int CHROME_FADE_MS = 250;
     private static final String ACTION_MEDIA_CONTROL = "media_control";
@@ -1661,6 +1672,8 @@ public class PlayerActivity extends Activity {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
         super.onCreate(savedInstanceState);
+        playbackOptions = new PlaybackOptions(this);
+        CONTROLLER_TIMEOUT = playbackOptions.timeout();
         setContentView(shouldUseTextureView()
                 ? R.layout.activity_player_textureview : R.layout.activity_player);
 
@@ -1795,7 +1808,7 @@ public class PlayerActivity extends Activity {
         playerView.setShowFastForwardButton(false);
         playerView.setShowRewindButton(false);
 
-        playerView.setRepeatToggleModes(Player.REPEAT_MODE_ONE);
+        playerView.setRepeatToggleModes(Player.REPEAT_MODE_ONE | Player.REPEAT_MODE_ALL);
 
         playerView.setControllerHideOnTouch(false);
         playerView.setControllerAutoShow(true);
@@ -4546,12 +4559,18 @@ public class PlayerActivity extends Activity {
             // Named as the panel names it, not "Subtitles" — one line called after the whole feature
             // and the other called "second" reads as a parent and a child rather than as two lines.
             lines.add(new OffsetPanel.Line(named ? getString(R.string.subtitle_main_title) : null,
-                    subtitleOffsetSec, this::applySubtitleOffset));
+                    subtitleOffsetSec, seconds -> {
+                        applySubtitleOffset(seconds);
+                        if (player != null) playbackOptions.remember(player.getCurrentMediaItem(), false, seconds);
+                    }));
         }
         if (secondaryOffsetShiftable()) {
             lines.add(new OffsetPanel.Line(
                     named ? getString(R.string.subtitle_secondary_title) : null,
-                    secondarySubtitleOffsetSec, this::applySecondarySubtitleOffset));
+                    secondarySubtitleOffsetSec, seconds -> {
+                        applySecondarySubtitleOffset(seconds);
+                        if (player != null) playbackOptions.remember(player.getCurrentMediaItem(), true, seconds);
+                    }));
         }
         if (lines.isEmpty()) {
             return;
@@ -12354,8 +12373,7 @@ public class PlayerActivity extends Activity {
     private void applyArxPicture() {
         if (player == null) return;
         final int[] settings = ArxPictureDialog.values(this);
-        final int hash = java.util.Arrays.hashCode(settings);
-        if (hash == pictureAppliedHash) return;
+        final int anime = playbackOptions.anime();
         final Format video = player.getVideoFormat();
         final boolean protectedVideo = ArxDrm.isProtected(player.getCurrentMediaItem());
         final boolean dolbyVision = video != null
@@ -12369,9 +12387,16 @@ public class PlayerActivity extends Activity {
             pictureAppliedHash = Integer.MIN_VALUE;
             return;
         }
+        boolean sdr = video != null && !androidx.media3.common.ColorInfo.isTransferHdr(video.colorInfo);
+        boolean useAnime = sdr && anime > 0 && getSystemService(android.app.ActivityManager.class)
+                .getDeviceConfigurationInfo().reqGlEsVersion >= 0x30000;
+        int hash = 31 * java.util.Arrays.hashCode(settings) + (useAnime ? anime : 0);
+        if (hash == pictureAppliedHash) return;
         pictureAppliedHash = hash;
         try {
-            player.setVideoEffects(ArxPictureDialog.effects(this));
+            List<androidx.media3.common.Effect> effects = ArxPictureDialog.effects(this);
+            if (useAnime) effects.add(0, new Anime4kEffect(anime));
+            player.setVideoEffects(effects);
         } catch (RuntimeException error) {
             pictureAppliedHash = Integer.MIN_VALUE;
             Utils.log("picture effects unavailable: " + error);
@@ -12380,6 +12405,8 @@ public class PlayerActivity extends Activity {
 
     private void showMoreMenu() {
         final List<Dialogs.MenuItem> items = new ArrayList<>();
+        items.add(new Dialogs.MenuItem(R.drawable.ic_search_24dp, "Поиск раздач",
+                "TorrServer · Jackett · Prowlarr",false, () -> startActivity(new Intent(this, TorrentSearchActivity.class))));
         // The bands are divided by the rules below rather than by captions: a caption over the first of
         // them said what the rows under it say for themselves.
         if (player != null) {
@@ -12388,6 +12415,9 @@ public class PlayerActivity extends Activity {
                     // and "Normal" is the absence of a change.
                     userSpeed() == 1f ? null : SpeedPanel.format(userSpeed()),
                     false, this::showSpeedDialog));
+            items.add(new Dialogs.MenuItem(R.drawable.ic_tune_24dp, "Настройки воспроизведения",
+                    "Anime4K · Повтор · Пауза · Субтитры", false,
+                    () -> playbackOptions.show(player, this::updatePlaybackOptions)));
             items.add(new Dialogs.MenuItem(R.drawable.ic_volume_up_24dp, getString(R.string.sound_row),
                     soundSummary(), false, this::showSoundPanel));
             if (isTvBox) {
@@ -14471,6 +14501,7 @@ public class PlayerActivity extends Activity {
         playerBuilder.setLoadControl(loadControlBuilder.build());
 
         player = playerBuilder.build();
+        playbackOptions.prepare(player);
 
         if (!mPrefs.allowSystemFrameRate) {
             // Stop ExoPlayer from voting Surface.setFrameRate() on start/pause/seek. On many TV
@@ -14739,6 +14770,8 @@ public class PlayerActivity extends Activity {
             setSecondaryTrack(null);
             setSecondarySubtitle(secondaryEnabled() ? mPrefs.subtitleSecondaryUri : null);
         }
+
+        restoreSubtitleTiming(player.getCurrentMediaItem());
 
         // Only while the activity is up: a recovery rebuild posted from onPlayerError can land after the user
         // has already left, and resuming there would play in the background.
@@ -15566,6 +15599,7 @@ public class PlayerActivity extends Activity {
 
         @Override
         public void onMediaItemTransition(MediaItem mediaItem, int reason) {
+            restoreSubtitleTiming(mediaItem);
             pictureAppliedHash = Integer.MIN_VALUE;
             // Disable GPU grading BEFORE a protected episode starts, rather than waiting
             // until READY (when an OEM secure decoder may already be handed a GL surface).
@@ -15770,6 +15804,7 @@ public class PlayerActivity extends Activity {
         // by the sink no longer reporting passthrough.
         @Override
         public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+            playbackOptions.playback(player, playWhenReady, reason);
             if (playWhenReady) {
                 return;
             }
@@ -17838,8 +17873,8 @@ public class PlayerActivity extends Activity {
         // absolute. Falls back to the display until the first layout has happened.
         final int height = subtitleViewHeightPx(subtitleView);
         subtitleViewHeight = height;
-        final float mainPx = subtitleTextFraction(orientation, subtitlesScale) * height;
-        final float hintPx = subtitleTextFraction(orientation, secondarySubtitlesScale) * height;
+        final float mainPx = subtitleTextFraction(orientation, subtitlesScale) * height * playbackOptions.textScale();
+        final float hintPx = subtitleTextFraction(orientation, secondarySubtitlesScale) * height * playbackOptions.textScale();
         final int band = secondaryRestingBandPx(hintPx);
         final int gap = Math.round(subtitleBaseBottomFraction() * height);
 
@@ -17855,7 +17890,7 @@ public class PlayerActivity extends Activity {
 
         // On demand the hint sits above the first line, so what has to be reserved is a line of the
         // main size rather than of its own; the band under the first line is then nothing.
-        placeHint(gap, secondaryOnDemand() ? secondaryBandPx(mainPx) : 0);
+        placeHint(gap, (secondaryOnDemand() || playbackOptions.above()) ? secondaryBandPx(mainPx) : 0);
         if (secondarySubtitles != null) {
             secondarySubtitles.style(mPrefs.subtitleSecondaryTextColor,
                     mPrefs.subtitleSecondaryBackgroundColor, hintPx,
@@ -17914,7 +17949,7 @@ public class PlayerActivity extends Activity {
 
     /** The gap the main line keeps from the bottom edge — and where the second line sits inside it. */
     private float subtitleBaseBottomFraction() {
-        return SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION * 2f / 3f;
+        return Math.max(0, SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION * 2f / 3f + playbackOptions.textShift());
     }
 
     /**
@@ -17966,7 +18001,7 @@ public class PlayerActivity extends Activity {
      * reserved above it — see {@link #placeHint}.
      */
     private int secondaryRestingBandPx(final float hintPx) {
-        if (secondarySubtitles == null || !secondaryActive() || secondaryOnDemand()) {
+        if (secondarySubtitles == null || !secondaryActive() || secondaryOnDemand() || playbackOptions.above()) {
             return 0;
         }
         return secondaryBandPx(hintPx);
