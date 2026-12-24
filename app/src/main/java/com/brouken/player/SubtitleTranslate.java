@@ -91,23 +91,8 @@ final class SubtitleTranslate {
         }
     }
 
-    /**
-     * A sanity bound for the POST endpoint rather than a measured ceiling — no ceiling was found. An
-     * anime season pack on a bad mobile link is better split than timed out.
-     *
-     * <p>High enough that a film is one request, because splitting one costs more than it saves.
-     * What the endpoint charges is mostly per request and barely per line: a 1937-line film measured
-     * 2026-08-21 took <b>6.7 s</b> as the 1500 + 437 this bound used to force (4.4–8.9 s over three
-     * runs) against <b>4.7 s</b> in one request (3.1–5.6 s over five), on cold text every time — the
-     * same text twice comes out of Google's cache in under a second and measures nothing. The old
-     * 1500 was not chosen against this; it predates the measurement.
-     *
-     * <p>Sending it concurrently instead is worth a further 1.3–1.4x and no more: three chunks at
-     * once averaged 3.3 s, four averaged 6.0 s, because the endpoint throttles per client and the
-     * chunks queue behind each other. Not worth a thread pool and four times the requests to a free
-     * service.
-     */
-    private static final int POST_MAX_LINES = 4000;
+    // Bound a bad or incomplete reply to a fraction of a film. Chunk recovery can split it further.
+    private static final int POST_MAX_LINES = 256;
 
     /**
      * Characters of text Mozhi takes in one POST. Measured 2026-08-21 on mozhi.bloat.cat: 4327
@@ -332,29 +317,17 @@ final class SubtitleTranslate {
             return null;
         }
 
-        // One request line per subtitle line rather than per cue: a two-speaker cue is one cue and two
-        // lines, and flattening it loses the layout that makes it readable. linesPerBlock is what puts
-        // the breaks back in the right places afterwards.
+        // Join soft wraps within one cue. Preserve separate speakers, cue times and block counts.
         final List<String> lines = new ArrayList<>();
         final int[] linesPerBlock = new int[timeline.size()];
         for (int block = 0; block < timeline.size(); block++) {
-            final StringBuilder text = new StringBuilder();
+            final int start = lines.size();
             for (final Cue cue : timeline.cuesAt(block)) {
-                if (cue.text == null) {
-                    continue;
-                }
-                if (text.length() > 0) {
-                    text.append('\n');
-                }
-                text.append(cue.text);
-            }
-            for (final String line : text.toString().split("\n")) {
-                final String trimmed = line.trim();
-                if (!trimmed.isEmpty()) {
-                    lines.add(trimmed);
-                    linesPerBlock[block]++;
+                if (cue.text != null) {
+                    SubtitlePhrases.append(cue.text.toString(), lines);
                 }
             }
+            linesPerBlock[block] = lines.size() - start;
         }
         if (lines.isEmpty()) {
             return null;

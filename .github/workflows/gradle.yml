@@ -1,0 +1,43 @@
+name: Gradle
+on:
+  push:
+    branches: [arx/source-build]
+  pull_request:
+    branches: [arx/source-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Test and compile Parallel and Universal
+        run: |
+          ./gradlew --no-daemon :app:testLatestUniversalDebugUnitTest \
+            :app:assembleLatestParallelDebug :app:assembleLatestUniversalDebug \
+            :app:assembleLatestParallelRelease :app:assembleLatestUniversalRelease
+      - name: Check test results and APK paths
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          build = Path('app/build')
+          suites = [ET.parse(p).getroot() for p in (build / 'test-results/testLatestUniversalDebugUnitTest').glob('TEST-*.xml')]
+          assert suites, 'No test results'
+          for key in ('tests', 'failures', 'errors', 'skipped'):
+              print(key, sum(int(s.get(key, 0)) for s in suites))
+          for flavor in ('latestParallel', 'latestUniversal'):
+              for mode in ('debug', 'release'):
+                  packages = list((build / 'outputs/apk' / flavor / mode).glob('*.apk'))
+                  assert len(packages) == 1, (flavor, mode, packages)
+                  print(packages[0])
+          PY

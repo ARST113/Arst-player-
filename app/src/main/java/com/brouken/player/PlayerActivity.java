@@ -180,7 +180,6 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.exoplayer.trackselection.MappingTrackSelector;
 import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.extractor.ExtractorsFactory;
-import androidx.media3.extractor.SeekMap;
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory;
 import androidx.media3.extractor.text.SubtitleParser;
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
@@ -239,8 +238,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 
@@ -497,6 +494,9 @@ public class PlayerActivity extends Activity {
      * uses (dddplayer, PlayerManager.kt).
      */
     static final okhttp3.OkHttpClient MEDIA_HTTP_CLIENT = new okhttp3.OkHttpClient.Builder()
+            // Just+ 2.4.9: Blu-ray and torrent media reads must use HTTP/1.1.
+            .protocols(Collections.singletonList(okhttp3.Protocol.HTTP_1_1))
+            .addInterceptor(new ArxHttp429RetryInterceptor())
             .connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
@@ -959,6 +959,10 @@ public class PlayerActivity extends Activity {
     private final Runnable loadingSpeedRunnable = new Runnable() {
         @Override
         public void run() {
+            if (!mPrefs.loadingSpeed) {
+                stopLoadingSpeed();
+                return;
+            }
             final long total = TrackNameParsingDataSource.bytesRead.get();
             final double mbps = Math.max(0, total - loadingSpeedBytes)
                     * 1000d / LOADING_SPEED_TICK_MS * 8d / 1_000_000d;
@@ -987,15 +991,11 @@ public class PlayerActivity extends Activity {
     private boolean isScrubbing;
     private boolean scrubbingNoticeable;
     private long scrubbingStart;
-    // Key seek (D-pad arrows, ◀◀/▶▶) accelerates: the longer the key is held — or the faster it is
-    // clicked — the bigger the step. A fixed 10s per press cannot get through a feature-length film.
-    // Each press seeks behind the same one-in-flight gate the touch gestures use, so the picture and the
-    // bar follow the presses without a queue of seeks (and re-bufferings) piling up on a network stream;
-    // the steps the gate skipped are made good by one commit once the presses stop.
+    // Separate taps accumulate a precise pending target. Only a held key previews frames.
     private long keyScrubTarget = -1;   // -1 = no scrub in progress
     private long keyScrubSeeked = -1;   // the last target a press actually seeked to
     private long keyScrubStart;         // where the picture was when the burst began; what Back undoes to
-    private int keyScrubSteps;          // presses in a row, one way (drives the step size)
+    private int keyScrubSteps;          // repeats while held in one direction
     private boolean keyScrubForward;    // direction of the last press; a reversal restarts the ladder
     private long keyScrubLastMs;
     // A held key repeats at the platform's rate, about 57 ms measured on a Shield, which is far faster
@@ -3331,6 +3331,18 @@ public class PlayerActivity extends Activity {
         state.putFloat("scale", mPrefs.scale);
         state.putFloat("aspectRatio", mPrefs.aspectRatio);
         state.putFloat("speed", mPrefs.speed);
+        // 2.4.11: Android can reclaim the activity while playback is paused.
+        // A resumed expiring stream may then fail before it is seekable again.
+        // Persist the last *successful* playback snapshot with the API session
+        // so the caller can still receive its timecode from finish().
+        if (intentReturnResult) {
+            rememberReport();
+            if (reportUri != null && reportPosition > 0 && reportDuration > 0) {
+                state.putString("lastReportUri", reportUri.toString());
+                state.putLong("lastReportPosition", reportPosition);
+                state.putLong("lastReportDuration", reportDuration);
+            }
+        }
         outState.putBundle(STATE_API_SESSION, state);
     }
 
@@ -3347,6 +3359,18 @@ public class PlayerActivity extends Activity {
         final Bundle state = savedInstanceState.getBundle(STATE_API_SESSION);
         if (state == null) {
             return;
+        }
+        // Restore independently of the decoder / renewed URL: a failed load
+        // cannot recreate these values after Android killed the paused process.
+        if (intentReturnResult) {
+            final String lastUri = state.getString("lastReportUri");
+            final long lastPosition = state.getLong("lastReportPosition", 0L);
+            final long lastDuration = state.getLong("lastReportDuration", 0L);
+            if (lastUri != null && lastPosition > 0 && lastDuration > 0) {
+                reportUri = Uri.parse(lastUri);
+                reportPosition = lastPosition;
+                reportDuration = lastDuration;
+            }
         }
         final String uri = state.getString("uri");
         final Uri target = uri == null ? null : Uri.parse(uri);
@@ -3421,11 +3445,7 @@ public class PlayerActivity extends Activity {
             if (now - backPressedAt > Utils.BACK_CONFIRM_WINDOW_MS) {
                 boolean closedSomething = false;
                 if (keyScrubTarget >= 0) {
-                    // Back undoes the burst, it does not merely drop what is left of it: the steps seek
-                    // as they are pressed, so stopping here would strand the viewer wherever the last
-                    // one landed, which is not a place they chose. Only if one of them got through the
-                    // gate — nothing moved otherwise. Exact, because what is being restored is where the
-                    // picture was, not the sync sample before it.
+                    // A held key can have rendered a preview. Pending taps alone need no undo.
                     final boolean moved = keyScrubSeeked >= 0;
                     cancelKeyScrub();
                     if (moved && player != null) {
@@ -3486,7 +3506,10 @@ public class PlayerActivity extends Activity {
     public void finish() {
         if (nestedPlaylistSession) {
             final Bundle result = buildNestedPlaylistResult(playbackFinished ? "completion" : "user");
-            final Intent intent = new Intent(getPackageName() + ".result");
+            // Lampa/Just+ nested playlist result action is part of the external API protocol.
+            // Do not derive it from our side-by-side APK applicationId: callers may
+            // compare this exact action even when ARX lives at com.arst.tplayer.
+            final Intent intent = new Intent("com.justplus.player.result");
             intent.putExtras(result);
             final String uriText = result.getString("uri");
             if (uriText != null && !uriText.isEmpty()) {
@@ -3727,8 +3750,11 @@ public class PlayerActivity extends Activity {
                     player.play();
                 }
                 return true;
+            case KeyEvent.KEYCODE_VOLUME_MUTE:
+                return super.onKeyDown(keyCode, event);
             case KeyEvent.KEYCODE_VOLUME_UP:
             case KeyEvent.KEYCODE_VOLUME_DOWN:
+                if (isTvBox) return super.onKeyDown(keyCode, event);
                 Utils.adjustVolume(this, mAudioManager, playerView, keyCode == KeyEvent.KEYCODE_VOLUME_UP, event.getRepeatCount() == 0, true);
                 return true;
             case KeyEvent.KEYCODE_BUTTON_START:
@@ -3828,6 +3854,7 @@ public class PlayerActivity extends Activity {
         switch (keyCode) {
             case KeyEvent.KEYCODE_VOLUME_UP:
             case KeyEvent.KEYCODE_VOLUME_DOWN:
+                if (isTvBox) return super.onKeyUp(keyCode, event);
                 playerView.postDelayed(playerView.textClearRunnable, CustomPlayerView.MESSAGE_TIMEOUT_KEY);
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -3840,10 +3867,8 @@ public class PlayerActivity extends Activity {
                     playerView.postDelayed(playerView.textClearRunnable, 1000);
                 }
                 if (keyScrubTarget >= 0) {
-                    // Wait longer than the acceleration window, so a burst of clicks ends in one commit
-                    // rather than one per click.
                     playerView.removeCallbacks(keyScrubCommit);
-                    playerView.postDelayed(keyScrubCommit, 520);
+                    playerView.postDelayed(keyScrubCommit, 300);
                 }
                 break;
         }
@@ -3888,138 +3913,26 @@ public class PlayerActivity extends Activity {
             showKeySeekMessage(seekTo);
             return true;
         }
-        // A reversal is the correction after an overshoot, so the ladder starts over: the step that
-        // carried past the mark must not carry back past it just as fast.
-        keyScrubSteps = forward == keyScrubForward && (held || now - keyScrubLastMs < 450) ? keyScrubSteps + 1 : 0;
+        if (keyScrubTarget < 0) {
+            keyScrubStart = pos;
+            playerView.keySeekStart = pos;
+        }
+        keyScrubSteps = held && forward == keyScrubForward ? keyScrubSteps + 1 : 0;
         keyScrubForward = forward;
         keyScrubLastMs = now;
-        final long from;
-        if (keyScrubTarget >= 0) {
-            from = keyScrubTarget;
-        } else {
-            // The burst begins here, so this is the place Back undoes to. Kept in the scrub's own state
-            // rather than read from playerView.keySeekStart when Back arrives: that one belongs to the
-            // readout's clear timer, which outlives the commit by some 480 ms and which the swipe-seek
-            // never resets — so a second burst, or a burst after a swipe, would inherit a start from
-            // before the previous one and Back would undo more than it was asked to.
-            from = pos;
-            keyScrubStart = pos;
-        }
-        final long step = keyScrubStep(duration);
-        keyScrubTarget = Math.max(0, Math.min(duration, from + (forward ? step : -step)));
-        // Aimed at a keyframe where the file says where they are, so the landing is what the readout
-        // is about to show and costs no decode. Where it does not - a container with no sync table, a
-        // stream, a grid too coarse for this step - the target stands as asked and is paid for
-        // exactly. See snapToKeyframe.
-        final long snapped = snapToKeyframe(keyScrubTarget, pos, step);
-        if (snapped != C.TIME_UNSET) {
-            keyScrubTarget = snapped;
-        }
+        keyScrubTarget = RemoteSeek.next(keyScrubTarget < 0 ? pos : keyScrubTarget,
+                duration, forward, keyScrubSteps);
         showKeySeekMessage(keyScrubTarget);
-        // Seek now if the previous seek has landed, so the picture and the bar follow the presses. A step
-        // taken on the ceiling finds the gate still shut, so the commit below lands on the target once
-        // the presses stop.
-        //
-        // Exact, in both directions. The step used to round to a sync sample - forward onto the NEXT
-        // one, so that the following target in the same direction could not read as "behind us" - and
-        // the commit then had to undo that rounding, which it could only do backwards. Measured on a
-        // viewer's television over a file with a keyframe every 4 s: a press forward landed 0.1-3.7 s
-        // past its target, playback ran on for the 700 ms until the commit, and the commit then took
-        // the picture BACK by 1.0-4.1 s and stood still for 0.74-0.86 s doing it, because a backward
-        // seek lands outside everything the session has buffered. Every press, all twenty-two of them.
-        // Rounding the other way is not the answer either: PREVIOUS_SYNC on a forward press would have
-        // landed that first step at 12080 from a position of 12238 - backwards, on a press meant to go
-        // forward three seconds. So the step lands where it was asked to, and pays a decode from the
-        // preceding keyframe for it.
-        player.setSeekParameters(SeekParameters.EXACT);
-        if (seekIfLanded(keyScrubTarget)) {
-            keyScrubSeeked = keyScrubTarget;
+        if (held) {
+            player.setSeekParameters(SeekParameters.EXACT);
+            if (seekIfLanded(keyScrubTarget)) {
+                keyScrubSeeked = keyScrubTarget;
+            }
         }
         playerView.removeCallbacks(keyScrubCommit);
+        // Fallback when no ACTION_UP arrives, including remotes that lose focus.
         playerView.postDelayed(keyScrubCommit, 700);
         return true;
-    }
-
-
-    // ---- Where the keyframes are -----------------------------------------------------------------
-
-    /**
-     * The sync-point table of each progressive file opened this session, kept by uri.
-     *
-     * <p>Written from the loading thread as each extractor hands its map over (see {@link Dv10AsAv1}),
-     * read from the main one when a press has to be aimed. Four entries because a playlist opens the
-     * next item while the current one still plays, so more than one map is alive at a time and the
-     * uri is what tells them apart. Nothing else in the app has a use for these, and a map is a handful
-     * of longs, so they are dropped with the player rather than managed.
-     */
-    private static final java.util.Map<String, SeekMap> SEEK_MAPS =
-            java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<String, SeekMap>(8, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(final java.util.Map.Entry<String, SeekMap> eldest) {
-                    return size() > 4;
-                }
-            });
-
-    static void rememberSeekMap(@Nullable final Uri uri, final SeekMap seekMap) {
-        if (uri != null && seekMap != null) {
-            SEEK_MAPS.put(uri.toString(), seekMap);
-        }
-    }
-
-    /**
-     * The keyframe a press should aim at, or {@link C#TIME_UNSET} when aiming is not on offer.
-     *
-     * <p>A seek that lands between two keyframes is not free: the decoder has to run from the one
-     * before it and throw away everything up to the target. Measured on the reporter's television,
-     * that is <b>68 ms plus 0.224 ms for every millisecond of video in between</b> - up to 945 ms of
-     * frozen picture and silence on a file with a keyframe every four seconds, and the decoder is
-     * already at its declared ceiling, so the rate is a floor rather than something to tune. A seek
-     * that lands <em>on</em> a keyframe costs 52-96 ms on the same box.
-     *
-     * <p>So the press is aimed at a keyframe from the start. Not rounded afterwards by
-     * {@code SeekParameters}, which is what the three earlier attempts did and what put the readout
-     * and the picture in different places: the number shown here IS the landing, decided before
-     * anything moves. Nothing to correct afterwards means nothing that can jump back.
-     *
-     * <p>Two rules bound it. Only a point on the far side of where the picture is, so a press forward
-     * can never move backwards - the trap that {@code PREVIOUS_SYNC} falls into, and
-     * {@code CLOSEST_SYNC} with it whenever the step is shorter than half a keyframe interval. And
-     * only when the nearest keyframe is within one step of the target, so that a file whose keyframes
-     * stand ten seconds apart does not answer a three-second press with a ten-second jump; there the
-     * answer is {@link C#TIME_UNSET} and the caller pays the decode instead, which is the right price
-     * for the only accuracy on offer.
-     */
-    private long snapToKeyframe(final long targetMs, final long positionMs, final long stepMs) {
-        if (player == null) {
-            return C.TIME_UNSET;
-        }
-        final Uri uri = currentMediaUri();
-        final SeekMap map = uri == null ? null : SEEK_MAPS.get(uri.toString());
-        if (map == null || !map.isSeekable()) {
-            return C.TIME_UNSET;
-        }
-        final SeekMap.SeekPoints points = map.getSeekPoints(Math.max(0, targetMs) * 1000L);
-        final long before = points.first.timeUs / 1000L;
-        final long after = points.second.timeUs / 1000L;
-        final boolean forward = targetMs > positionMs;
-        // The keyframe past the target in the direction of travel is preferred, so a press delivers
-        // what it promised or a little more. A press that delivers LESS is the worse miss: somebody
-        // pressing back three seconds to catch a line they missed lands short of it and presses again.
-        long far = forward ? after : before;
-        if (Math.abs(far - targetMs) > stepMs) {
-            // Unless that one overshoots by more than the press was worth - on a coarse grid it would
-            // answer "three seconds" with ten. Then the keyframe on the near side, which is at most a
-            // step short and still moves the picture the way the press asked.
-            far = forward ? before : after;
-        }
-        // A point the wrong side of the picture is no answer at all: that is the whole failure this
-        // replaces. Nor is one further from the target than the press itself was worth - there the
-        // caller pays for an exact landing, which is the only accuracy left.
-        if ((forward ? far <= positionMs : far >= positionMs)
-                || Math.abs(far - targetMs) > stepMs) {
-            return C.TIME_UNSET;
-        }
-        return far;
     }
 
     /** One seek in flight at a time, the gate every scrub shares; see onRenderedFirstFrame. */
@@ -4103,31 +4016,6 @@ public class PlayerActivity extends Activity {
         player.seekTo(Math.max(0, positionMs));
     }
 
-    /**
-     * 3s → 10s → 30s → 1m. The first rung is what a single click is worth: small enough to land back on
-     * the line of dialogue that was missed, which is most of what a click is for. The top rung is the
-     * biggest stride that can still be stood on: seeking from the picture is the fine adjustment, the
-     * long jump across a film is the bar's job (a minute per press there), so the ladder stops short of
-     * the bar's territory instead of climbing to a share of the duration that has no position between
-     * two presses. The share keeps every rung from outgrowing a short file.
-     */
-    private long keyScrubStep(long duration) {
-        // The share caps every rung, not just the last one. With only the top rung scaled, the eight
-        // fixed rungs (146 s in total) outgrow any short file — a 2:00 clip was crossed in eight steps
-        // at a 30 s stride — and where the file was long enough to reach the scaled rung, that rung came
-        // out smaller than the fixed one before it, so the ladder turned back on itself. The lower bound
-        // keeps the cap from falling under what a single click is worth, which is also why the first
-        // rung needs no capping.
-        final long cap = Math.min(60_000, Math.max(3_000, duration / 10));
-        if (keyScrubSteps < 2)
-            return 3_000;
-        if (keyScrubSteps < 4)
-            return Math.min(10_000, cap);
-        if (keyScrubSteps < 8)
-            return Math.min(30_000, cap);
-        return cap;
-    }
-
     private void showKeySeekMessage(long target) {
         // The offset answers "how far", not "where in the film" — and against a duration that is not on
         // screen at that moment, an absolute time is a division done in the head. Checked here rather
@@ -4160,11 +4048,7 @@ public class PlayerActivity extends Activity {
         if (target < 0 || player == null) {
             return;
         }
-        // Only when the target was never reached — which is exactly when the one-in-flight gate dropped
-        // the last step. Seeking again to a target the last step already landed on used to be a second
-        // jump for nothing: the picture had played on since, so an exact seek to the same number took it
-        // backwards by however long the commit had waited. The commit is the safety net for a dropped
-        // step, not a re-run of one that arrived.
+        // Do not jump back after the last held-key preview has already landed.
         if (seeked != target) {
             // The one seek the viewer stops on is the one that has to be true to the readout — seekExact.
             seekExact(target);
@@ -4826,7 +4710,7 @@ public class PlayerActivity extends Activity {
         // Without them a series is looked up as a film, which is not just a worse match but a
         // different question — the answer is subtitles for some other part of the same title.
         if (episode < 1) {
-            final int[] fromName = seasonEpisodeIn(stringAt(apiPlaylistNames, index, null));
+            final int[] fromName = SubtitlePhrases.episode(stringAt(apiPlaylistNames, index, null));
             if (fromName != null) {
                 season = season >= 1 ? season : fromName[0];
                 episode = fromName[1];
@@ -4879,32 +4763,6 @@ public class PlayerActivity extends Activity {
         final TitleSearch.Episode lined = manualEpisodes.get(position);
         return new int[] { lined.season, lined.number };
     }
-
-    /** {@code S01E05} or {@code 1x05} anywhere in the text, as {season, episode}; null if absent. */
-    private static int[] seasonEpisodeIn(String text) {
-        if (text == null) {
-            return null;
-        }
-        for (Pattern pattern : SEASON_EPISODE_PATTERNS) {
-            final Matcher matcher = pattern.matcher(text);
-            if (matcher.find()) {
-                try {
-                    return new int[] { Integer.parseInt(matcher.group(1)),
-                            Integer.parseInt(matcher.group(2)) };
-                } catch (NumberFormatException ignored) {
-                    // Try the next shape.
-                }
-            }
-        }
-        return null;
-    }
-
-    // The Cyrillic "х" is in the second one on purpose: a localized episode list writes 1х05 with it,
-    // and it is indistinguishable from the Latin letter on screen.
-    private static final Pattern[] SEASON_EPISODE_PATTERNS = {
-            Pattern.compile("(?i)s\\s*(\\d{1,2})\\s*[.\\-_ ]?\\s*e\\s*(\\d{1,3})"),
-            Pattern.compile("(?<!\\d)(\\d{1,2})\\s*[x\u0445]\\s*(\\d{1,3})(?!\\d)"),
-    };
 
     /** Per-item value from a playlist, or the single-item extra where the playlist has none. */
     private String stringAt(List<String> playlist, int index, String fallback) {
@@ -5698,6 +5556,12 @@ public class PlayerActivity extends Activity {
         nestedPlaylistError = null;
 
         apiTitle = Utils.unescapeHtml(model.title);
+        // Lampa sends a series logo as playlist.logo (root-level). Warm Glide's
+        // memory/disk cache as soon as the native Bundle is parsed so the
+        // buffering splash can paint it before the first video frame.
+        if (model.logo != null) {
+            Glide.with(getApplicationContext()).load(model.logo).preload();
+        }
         apiHeaders = mergedHeaders(model.headers, model.items.get(model.startIndex).headers);
         nestedResultCallback = model.resultCallback instanceof PendingIntent
                 ? (PendingIntent) model.resultCallback : null;
@@ -6483,8 +6347,7 @@ public class PlayerActivity extends Activity {
         titleView.setText(title);
 
         final String headerArt = mPrefs != null && mPrefs.headerArt != null ? mPrefs.headerArt : "logo";
-        final Uri logo = nestedPlaylistSession && itemIndex >= 0 && itemIndex < apiPlaylistLogos.size()
-                ? apiPlaylistLogos.get(itemIndex) : null;
+        final Uri logo = nestedSeriesLogo(itemIndex);
         Uri artworkUri = metadata != null ? metadata.artworkUri : null;
         if (artworkUri == null) {
             artworkUri = playingArtwork;
@@ -12527,23 +12390,24 @@ public class PlayerActivity extends Activity {
                     false, this::showSpeedDialog));
             items.add(new Dialogs.MenuItem(R.drawable.ic_volume_up_24dp, getString(R.string.sound_row),
                     soundSummary(), false, this::showSoundPanel));
-            items.add(new Dialogs.MenuItem(R.drawable.ic_audiotrack_24dp, "Equalizer · 10 bands",
-                    ArxEqualizerDialog.enabled(this) ? "Enabled" : "Off", false,
-                    () -> ArxEqualizerDialog.show(this, arxEqualizerProcessor)));
             if (isTvBox) {
-                items.add(new Dialogs.MenuItem(R.drawable.ic_fit_screen_24dp, "Resize / Zoom",
-                        null, false, this::showAspectModePicker));
+                items.add(new Dialogs.MenuItem(R.drawable.ic_fit_screen_24dp,
+                        getString(R.string.arx_menu_resize), null, false, this::showAspectModePicker));
             }
             if (!ArxDrm.isProtected(player.getCurrentMediaItem())) {
-                items.add(new Dialogs.MenuItem(R.drawable.ic_palette_24dp, "Ambient light",
-                        null, false, () -> { if (arxAmbientLight != null) arxAmbientLight.show(); }));
-                items.add(new Dialogs.MenuItem(R.drawable.ic_palette_24dp, "Picture",
-                        ArxPictureDialog.active(this) ? "Adjusted" : "Neutral", false,
+                items.add(new Dialogs.MenuItem(R.drawable.ic_palette_24dp,
+                        getString(R.string.arx_menu_ambient), null, false,
+                        () -> { if (arxAmbientLight != null) arxAmbientLight.show(); }));
+                items.add(new Dialogs.MenuItem(R.drawable.ic_palette_24dp,
+                        getString(R.string.arx_menu_picture), null, false,
                         () -> ArxPictureDialog.show(this, () -> {
                             pictureAppliedHash = Integer.MIN_VALUE;
                             applyArxPicture();
                         })));
             }
+            items.add(new Dialogs.MenuItem(R.drawable.ic_tune_24dp,
+                    getString(R.string.arx_menu_equalizer), null, false,
+                    () -> ArxEqualizerDialog.show(this, arxEqualizerProcessor)));
         }
         // Only with subtitles on: there is nothing to shift otherwise. One row for both lines — the
         // panel behind it carries a slider each, and which is which is answered there.
@@ -14527,7 +14391,8 @@ public class PlayerActivity extends Activity {
         // Outermost on purpose: the loader must see a failed open() as a failed read() whatever failed
         // underneath, the cache included — see DeferredOpenDataSource.
         final androidx.media3.datasource.DataSource.Factory dataSourceFactory = new DeferredOpenDataSource.Factory(
-                new TrackNameParsingDataSource.Factory(hashSource, trackNameListener));
+                new M2tsDataSource.Factory(
+                        new TrackNameParsingDataSource.Factory(hashSource, trackNameListener)));
         // Dolby Vision profile 7 is rewritten as profile 8.1 on the way out of the extractor, so the
         // display gets Dolby Vision instead of the base layer's HDR10 (see Dv7Converter). Not when the
         // user asked for the base layer outright ("Dolby Vision profile 7 fallback", handled by
@@ -14630,7 +14495,26 @@ public class PlayerActivity extends Activity {
 
         if (player.canAdvertiseSession()) {
             try {
-                mediaSession = new MediaSession.Builder(this, player).build();
+                mediaSession = new MediaSession.Builder(this, player)
+                        .setCallback(new MediaSession.Callback() {
+                            @Override
+                            public MediaSession.ConnectionResult onConnect(
+                                    MediaSession session, MediaSession.ControllerInfo controller) {
+                                // 2.4.7: a phone/Google TV playback card is a remote controller.
+                                // Media3 defaults untrusted controllers to read-only; allow only
+                                // transport commands, not editing a playlist or changing audio routes.
+                                final MediaSession.ConnectionResult result =
+                                        MediaSession.Callback.super.onConnect(session, controller);
+                                final Player.Commands playback = result.availablePlayerCommands.buildUpon()
+                                        .add(Player.COMMAND_PLAY_PAUSE)
+                                        .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+                                        .add(Player.COMMAND_SEEK_BACK)
+                                        .add(Player.COMMAND_SEEK_FORWARD)
+                                        .build();
+                                return MediaSession.ConnectionResult.accept(
+                                        result.availableSessionCommands, playback);
+                            }
+                        }).build();
             } catch (IllegalStateException e) {
                 e.printStackTrace();
             }
@@ -19229,7 +19113,9 @@ public class PlayerActivity extends Activity {
 
         startupTitle = new TextView(this);
         startupTitle.setGravity(Gravity.CENTER);
-        startupTitle.setTextColor(Color.rgb(255, 25, 42));
+        // Fallback has to be legible over the dark buffering scrim; never
+        // show the old giant red Just+ lettering when network logo fails.
+        startupTitle.setTextColor(Color.WHITE);
         startupTitle.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
         startupTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, isTvBox ? 60 : 54);
         startupTitle.setMaxLines(2);
@@ -19243,6 +19129,22 @@ public class PlayerActivity extends Activity {
 
         coordinatorLayout.addView(startupSplash, new CoordinatorLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /**
+     * Native Lampa places the show's transparent logo in playlist.logo. Its
+     * item Bundles do not carry a logo, which is why the old code rendered the
+     * red fallback title even though Lampa had supplied the real series logo.
+     * Prefer an explicit episode logo when there is one; otherwise use the
+     * show's root logo for both the startup screen and the player header.
+     */
+    @Nullable
+    private Uri nestedSeriesLogo(int index) {
+        if (!nestedPlaylistSession) return null;
+        final Uri episodeLogo = index >= 0 && index < apiPlaylistLogos.size()
+                ? apiPlaylistLogos.get(index) : null;
+        return episodeLogo != null ? episodeLogo
+                : nestedPlaylistModel != null ? nestedPlaylistModel.logo : null;
     }
 
     private void showStartupSplash() {
@@ -19271,8 +19173,9 @@ public class PlayerActivity extends Activity {
             artwork = playingArtwork;
         }
 
-        final Uri logo = nestedPlaylistSession && index >= 0 && index < apiPlaylistLogos.size()
-                ? apiPlaylistLogos.get(index) : null;
+        // Lampa sends the SERIES logo on the root playlist Bundle, not on
+        // each episode. Always fall back to that verified root field.
+        final Uri logo = nestedSeriesLogo(index);
         CharSequence title = !TextUtils.isEmpty(apiTitle) ? apiTitle
                 : (metadata != null ? metadata.title : null);
         if (TextUtils.isEmpty(title)) {
@@ -19300,7 +19203,9 @@ public class PlayerActivity extends Activity {
                 @Override
                 public boolean onLoadFailed(GlideException e, Object model, Target<Drawable> target,
                                             boolean firstResource) {
-                    return false; // the red title stays available as a fallback
+                    Utils.log("startup series logo load failed: " +
+                            (e != null ? e.getClass().getSimpleName() : "unknown"));
+                    return false; // the accessible white title remains if artwork fails
                 }
 
                 @Override
@@ -19309,6 +19214,7 @@ public class PlayerActivity extends Activity {
                     if (startupSplashPending) {
                         startupLogo.setVisibility(View.VISIBLE);
                         startupTitle.setVisibility(View.GONE);
+                        Utils.log("startup series logo displayed from Lampa");
                     }
                     return false;
                 }
@@ -19374,7 +19280,7 @@ public class PlayerActivity extends Activity {
             if (loading == null) {
                 loading = mPrefs.mediaUri;
             }
-            if (Utils.isNetworkMedia(loading)) {
+            if (mPrefs.loadingSpeed && Utils.isNetworkMedia(loading)) {
                 // Arm it once per wait: this runs again on every STATE_BUFFERING, and re-posting would
                 // push the delay back past the wait itself.
                 if (!loadingSpeedScheduled) {
@@ -19382,6 +19288,8 @@ public class PlayerActivity extends Activity {
                     loadingSpeedBytes = TrackNameParsingDataSource.bytesRead.get();
                     playerView.postDelayed(loadingSpeedRunnable, LOADING_SPEED_DELAY_MS);
                 }
+            } else {
+                stopLoadingSpeed();
             }
         } else {
             stopLoadingSpeed();

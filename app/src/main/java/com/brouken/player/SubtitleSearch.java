@@ -520,7 +520,16 @@ final class SubtitleSearch {
             return null;
         }
         final List<OpenSubtitles.Candidate> found = OpenSubtitles.search(id, codes, hash);
-        final OpenSubtitles.Candidate best = OpenSubtitles.pick(found, codes, allowMachine);
+        OpenSubtitles.Candidate best = OpenSubtitles.pick(found, codes, allowMachine);
+        // A multilingual page may contain only the most popular language. Keep the
+        // fallback in case the focused lookup has no usable file. Only a winner is downloaded.
+        if (codes.size() > 1 && !cancelled()
+                && (best == null || !codes.get(0).equalsIgnoreCase(best.language))) {
+            final List<String> first = Collections.singletonList(codes.get(0));
+            final OpenSubtitles.Candidate preferredHit = OpenSubtitles.pick(
+                    OpenSubtitles.search(id, first, hash), first, allowMachine);
+            if (preferredHit != null) best = preferredHit;
+        }
         if (best == null || cancelled()) {
             Utils.log("subtitles: " + SOURCE_OPENSUBTITLES + " has " + found.size()
                     + " file(s), none taken" + (allowMachine ? "" : " (machine translations refused)"));
@@ -528,7 +537,7 @@ final class SubtitleSearch {
         }
         Utils.log("subtitles: " + SOURCE_OPENSUBTITLES + " has 1 " + best.language
                 + (best.machine ? " machine-translated" : "")
-                + (best.hashMatch ? " matching this file" : "") + " of " + found.size());
+                + (best.hashMatch ? " matching this file" : "") + " (initial page: " + found.size() + ")");
         // The id, not a link: see Result.fileId. Every other source is asked and answered for free, and
         // this one used to spend a download here, inside the parallel sweep — so a search that stremio
         // or shegu.st went on to win still cost one of the hundred, as did a hit in a language that was

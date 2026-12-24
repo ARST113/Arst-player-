@@ -1,231 +1,41 @@
-# ARX TPlayer — открытая реконструкция Just+ Player
+# ARX TPlayer
 
-[![Latest ARX release](https://img.shields.io/github/v/release/ARST113/Arst-player-?label=ARX%20TPlayer&logo=github)](https://github.com/ARST113/Arst-player-/releases/latest)
+Android-плеер для телефонов и Android TV с поддержкой плейлистов Lampa. Версия исходников — **2.4.11-arx2-backports**. Из 2.22.2 перенесены отдельные изменения управления с пульта и работы с субтитрами. Полного набора функций 2.22.2 здесь нет.
 
-**Актуальная ветка:** [master](https://github.com/ARST113/Arst-player-/tree/master) · **Загрузить:** [последний релиз ARX](https://github.com/ARST113/Arst-player-/releases/latest) · [исходный код](https://github.com/ARST113/Arst-player-).
+## Сборка
 
-ARX TPlayer — независимая сборка видеоплеера для Android и Android TV с открытым реконструируемым кодом, собственным оформлением, исправлениями, интеграцией Lampa и каналом обновлений. Происхождение от Just+ Player и Just (Video) Player сохраняется в разделе Credits.
-
-**Важно о выпуске 2.4.1-arx1:** подтверждены сборка, базовое воспроизведение, субтитры, AVI, управление на эмуляторе Android TV и обновление FFmpeg audio JNI. Однако новые возможности оригинального Just+ 2.4.x (встроенный эквалайзер, DD/DD+ encoding, управление параметрами изображения, Ambient Light и DRM) **ещё не портированы полностью**. Не следует считать ARX побайтовой или функциональной копией исходного APK. Подробности: [трекер соответствия 2.4.1](docs/ARX-2.4.1-port.md).
-
----
-
-## Основа проекта: Just+ Player
-
-[![Media3](https://img.shields.io/badge/Media3-1.11.1-007ec6?cacheSeconds=3600)](https://github.com/androidx/media/releases/tag/1.11.1)
-
-Video player and file browser for Android phones, tablets and Android TV, built on [Media3](https://github.com/androidx/media) (formerly [ExoPlayer](https://github.com/google/ExoPlayer)). Android 6.0 or later, one APK for all form factors.
-
-It is a fork of [Just (Video) Player](https://github.com/moneytoo/Player) by Marcel Dopita and keeps what makes it good: no ads, no tracking, very few permissions, ExoPlayer's `ffmpeg` extension for AC3, E-AC-3, DTS, DTS-HD and TrueHD, and audio that stays in sync over Bluetooth. On top of that it opens on a file browser with network folders, has a reworked player interface, and adds the features below.
-
-<img src="fastlane/metadata/android/en-US/images/readmeScreenshots/player.jpg" width="880">
-
-## Установка
-
-[![Скачать ARX APK](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-ARX%20APK-3DDC84?style=for-the-badge&logo=android)](https://github.com/ARST113/Arst-player-/releases/latest)
-
-- **Android / Android TV / Fire TV:** скачайте APK с [ARX Releases](https://github.com/ARST113/Arst-player-/releases/latest), откройте на устройстве и разрешите установку из этого источника.
-- **Обновление предыдущей ARX:** установите новый APK поверх старого без удаления приложения, чтобы сохранить данные и настройки. Сборки ARX подписаны единым ключом.
-- **Оригинальный Just+:** это отдельная сборка, подписанная другим ключом. Обновить оригинальный APK поверх без удаления нельзя.
-- Подробности версии, ограничения и результаты тестов опубликованы в [релизах ARX](https://github.com/ARST113/Arst-player-/releases).
-
-
-## Возможности базового проекта Just+
-
-Ниже сохранено описание функций исходного семейства Just+. Реальная поддержка каждой функции в ARX зависит от степени её переноса; для отличий актуальной версии см. [документ соответствия](docs/ARX-2.4.1-port.md).
-
-**Files and network folders**
-
- * The app opens on a browser with three destinations: **Files**, **Network** and **Favorites**. On a TV it opens on a start page with a card for each, plus Open link and Join a room
- * Files lists the device's own storage as rows, as tiles with a still from each video, or in columns on a wide screen. Each file shows its resolution, size and date, and where you stopped watching
- * Search the folder that is open, or everything below it
- * **Network**: play and browse SMB shares, WebDAV servers, DLNA/UPnP media servers and TorrServer. Machines on the local network are found for you; an address can be typed in as well, and a share that wants a password asks for it
- * A media server shows its own posters; on a TorrServer you can add a magnet link and delete a torrent
- * Hold a folder or a file to put it in Favorites
- * The folder a file was opened from becomes its playlist
- * Optional access to all files (Android 11+) so every folder can be listed, and switches for hidden files and `.nomedia`
-
-**Player and controls**
-
- * Poster, title and a metadata line (resolution · codec · fps · audio) in the header, next to the clock and the time playback will end
- * Tap anywhere on the time bar to seek there; letting go of a drag lands exactly where the finger was
- * Hold the picture to speed up: 2× and drag to change, always 2×, or off
- * Ten scaling modes — Fit, Crop, Fill, 16:9, 4:3, 16:10, 2:1, 2.35:1, 2.39:1, 5:4. A tap cycles the first five, a long press opens the full list
- * Volume up to 200 % with a loudness boost, and volume and brightness gestures that report a percentage
- * Lock the screen from the bottom bar, unlock with a swipe
- * Everything else sits behind ⋮ **More**: speed, sleep timer, skips in this session, online subtitles, watch together, open link, browse, settings
- * Speed from 0.25× to 4× in 0.05 steps, with presets
- * Sleep timer: 15–90 minutes, after the current file, or any time up to 12 hours on a keypad, with −/+ 5 minutes; the volume fades out over the last 30 seconds
- * Optional clock over the video, a transfer line (buffer, network, bitrate) above the seek bar, and a statistics overlay
-
-**Picture**
-
- * Match the display's refresh rate — and, if you want, its resolution — to the video, for every episode of a playlist and not only the first
- * 10-bit AV1 plays, including Dolby Vision profile 10
- * Dolby Vision options: keep it away from the decoder, map profile 7 onto an ordinary HEVC decoder, drop HDR10+ when converting
- * A video track the device cannot decode is reported, instead of the sound playing over a black screen
-
-**Sound**
-
- * Pass-through of Dolby and DTS to a receiver, and a forced mode for TV boxes that under-report what the receiver accepts
- * Audio delay, set separately for decoded sound and for pass-through
- * Even out loud and quiet (night mode), and dialogue louder than the rest
- * A list of preferred audio languages: the player takes the first one a file actually has, and a language can be promoted straight from the audio panel
- * Audio tracks no decoder on the device can play are listed with the reason instead of being hidden, and a track the system decoder fails on partway through is handed to the bundled one
-
-**Subtitles**
-
- * Their own appearance settings with a live preview: size, colour, bold, background and outline. A long press on the subtitle button opens them
- * A second subtitle line in another language — always under the first, or only when you pause
- * Search online (OpenSubtitles and others), by hand from ⋮ More or automatically when your language is missing. Results are matched to your exact file by its hash where the index knows it
- * Machine translation into your language when no subtitles in it exist
- * Subtitles next to a video are picked up by name, locally and over HTTP
-
-**Skip segments**
-
- * Skip intros, recaps, ad breaks and end credits — segments are drawn right on the time bar
- * Segments come from the launching app, or are looked up online in SkipDB, SkipMe.db, IntroHater, IntroDB, TheIntroDB and Aniskip; the sources vote, and a segment several of them agree on is used
- * Separately for the intro and the end credits: a Skip button for five seconds, a Skip button for the whole segment, or skip automatically. The button can show the time left as a ring
- * Every skip can be undone, an automatic skip can be cancelled, and a session offset corrects a database that is a few seconds off
-
-**Tracks and quality**
-
- * Side panels for audio, subtitles, quality, speed, sleep timer and the playlist; a button stays hidden until the media has something to put in it
- * Manual video quality: optimal, highest, a specific resolution, or one of the sources the launching app supplied
- * The playlist as a list or as a rail of frames
-
-**Watch together**
-
- * Watch the same film in step with someone else — play, pause and seek are shared. Create a room, find one, or join by code or invite link; a password is optional
- * The room protocol is [LAMPA](https://github.com/lampa-app/LAMPA)'s `lparty` plugin's, so a viewer in the web player and a viewer here can share a room
- * On a TV box the invite is shown as a QR code
-
-**Android TV**
-
- * A start page and focus that every control shows the same way, sized for a remote
- * Left and Right accelerate while held, and each press lands on a keyframe, so seeking is quick and goes where the readout says
- * Down opens the controls on the time bar; Back asks for a second press before it leaves the player (or leaves at once, if you prefer)
- * Long press the resize button to zoom with Up and Down
-
-**Look**
-
- * Material 3 throughout: dark, light or following the system, AMOLED black, 32 accent colours
- * The app language is picked in the app
-
-**When something breaks**
-
- * A full-screen report in plain language instead of ExoPlayer codes, with Copy, Share and Upload; the uploaded log can be read off the screen as a QR code
- * Watchdogs for a load that never starts, a stall in the middle of a film and a frozen picture, and retries for network sources that drop a piece
- * Fallbacks for Dolby Vision profile 7 and for tunnelled playback that freezes the picture
-
-**Launcher integration**
-
- * A playlist API for other apps: episodes with qualities, dubs, subtitles, skip segments and resume positions in, what was watched out. See the [Playlist API](docs/PLAYLIST_API.md)
-
-## Screenshots
-
-**Files** — folders with a still from what is inside. **Network** — SMB, WebDAV, DLNA and TorrServer, found on the network or typed in. **Settings** — grouped by what they are about.
-
-<img src="fastlane/metadata/android/en-US/images/readmeScreenshots/files.jpg" width="280"> <img src="fastlane/metadata/android/en-US/images/readmeScreenshots/network.jpg" width="280"> <img src="fastlane/metadata/android/en-US/images/readmeScreenshots/settings.jpg" width="280">
-
-**More** — everything that is not a button of its own. **Skip segments** — a segment on the time bar and one button to skip it.
-
-<img src="fastlane/metadata/android/en-US/images/readmeScreenshots/panel.jpg" width="430"> <img src="fastlane/metadata/android/en-US/images/readmeScreenshots/skip.jpg" width="430">
-
-**Android TV** — the start page.
-
-<img src="fastlane/metadata/android/en-US/images/readmeScreenshots/tv.jpg" width="880">
-
-## Supported formats
-
- * **Audio**: Vorbis, Opus, FLAC, ALAC, PCM/WAVE (μ-law, A-law), MP1, MP2, MP3, AMR (NB, WB), AAC (LC, ELD, HE; xHE on Android 9+), AC-3, E-AC-3, DTS, DTS-HD, TrueHD, IAMF, MPEG-H
- * **Video**: H.263, H.264 AVC (Baseline Profile; Main Profile on Android 6+), H.265 HEVC, MPEG-4 SP, VP8, VP9, AV1 (8- and 10-bit)
- * **Containers**: MP4, MOV, WebM, MKV, AVI, Ogg, MPEG-TS, MPEG-PS, FLV
- * **Streaming**: DASH, HLS, SmoothStreaming, RTSP
- * **Network folders**: SMB 2/3, WebDAV, DLNA/UPnP, TorrServer
- * **Subtitles**: SRT, SSA/ASS ([limited styling](https://github.com/google/ExoPlayer/issues/8435)), TTML, VTT, DVB
-
-HDR (HDR10+ and Dolby Vision) playback on compatible hardware. AC-4 audio works on devices that ship such a system decoder (e.g. Samsung Galaxy A, S and Z series on Android 11 or later).
-
-## Inherited from Just (Video) Player
-
- * Horizontal swipe and double tap to seek
- * Vertical swipe to change brightness (left) / volume (right) — can be switched off
- * Pinch to zoom (Android 7+)
- * Picture-in-picture on Android 8+ (resizable on Android 11+), optionally started when you leave the app
- * Resume where you left off, per file
- * App shortcut straight to your videos (Android 7.1+)
- * Third-party equalizer / audio processing support (e.g. [Wavelet](https://github.com/Pittvandewitt/Wavelet))
- * Media Session and Audio Focus support, pause when headphones are disconnected
- * No ads, no tracking, no excessive permissions
-
-## Build
-
-JDK 17 and the Gradle wrapper:
+Установите JDK 21 и Android SDK с платформами 34 и 37. Укажите путь к SDK через `ANDROID_HOME` или `sdk.dir` в `local.properties`. При первом запуске Gradle скачает зависимости.
 
 ```bash
-./gradlew assembleLatestUniversalDebug   # debug APK
-./gradlew build                          # what CI runs
+git clone --branch arx/source-build --single-branch --depth 1 https://github.com/ARST113/Arst-player-.git
+cd Arst-player-
+./gradlew :app:assembleLatestParallelDebug :app:assembleLatestUniversalDebug
 ```
 
-Two flavour dimensions: `targetSdk` (`latest` = targetSdk 36, `legacy` = targetSdk 29 for legacy storage access) × `distribution` (`universal` with the in-app updater, `amazon`, `accrescent`). `latestUniversal` is the one that gets released.
+В Windows PowerShell используйте `.\gradlew.bat` вместо `./gradlew`. В Android Studio откройте корневую папку проекта и выберите вариант в **Build Variants**.
 
-`app/libs/lib-*.aar` are **prebuilt binaries** — an ExoPlayer core plus the ffmpeg, AV1, IAMF and MPEG-H decoder extensions. They are what makes AC3/DTS/TrueHD work, and their version has to stay in step with `media3_version` in `app/build.gradle`. All but one are taken as upstream publishes them; the AV1 one carries a rebuilt native library for 10-bit AV1. See [`app/libs/README.md`](app/libs/README.md).
+| Вариант | Пакет Android | Каталог с APK |
+| --- | --- | --- |
+| Parallel | `com.lampaua.player.arx` | `app/build/outputs/apk/latestParallel/debug/` |
+| Universal | `com.justplus.player` | `app/build/outputs/apk/latestUniversal/debug/` |
 
-## Integration
+Для установки рядом с Just+ выберите Parallel. Gradle подписывает Debug локальным отладочным ключом. Для обновления уже установленной версии с тем же именем пакета требуется совпадение подписи.
 
-Another app can launch the player with a playlist and read back what was watched. Every key, how the dub, audio track and subtitle are chosen, and the result callback are in the [Playlist API reference](docs/PLAYLIST_API.md).
+## Тесты и выпуск
 
-## FAQ
+```bash
+./gradlew :app:testLatestUniversalDebugUnitTest
+./gradlew :app:assembleLatestParallelRelease :app:assembleLatestUniversalRelease
+```
 
-### Where are the settings?
+Release предназначен для arm64-v8a и armeabi-v7a. Для установки подпишите его собственным ключом в Android Studio через **Generate Signed Bundle / APK**. Автоматическое обновление отключено.
 
-In the browser, **⋮ → Settings**; on a TV, the gear on the start page. In the player, **⋮ More → Settings**, or long press ⋮ to go there directly. The App info screen works too.
+## Код и зависимости
 
-### Where are my videos?
+- [Код плеера](app/src/main/java/com/brouken/player) и [ресурсы](app/src/main/res)
+- [Управление двойным касанием](doubletapplayerview)
+- [Тесты](app/src/test/java/com/brouken/player)
 
-**Files** lists the folders that hold videos. Without further permission the browser sees what the system media index knows; granting **Access to all files** in Settings → Browser (Android 11+) lets it list every folder. Hidden files and folders with a `.nomedia` file can be shown there as well.
+Для сборки достаточно этого проекта и зависимостей Gradle. Готовый APK не нужен. В [app/libs](app/libs) лежат готовые AAR для Media3 и декодеров, в [jniLibs](app/src/main/jniLibs) — нативный видеодекодер FFmpeg. Их исходники в проект не входят.
 
-### How do I get to videos on network storage?
-
-**Network → Add network folder.** SMB shares, DLNA media servers and TorrServer on the local network are found by themselves; anything else — including WebDAV — can be added by address. SFTP is not built in: open the video from a file manager that speaks it.
-
-### How do I get subtitles?
-
- * A subtitle file next to the video with the same name (`video.mkv` → `video.srt`) is picked up automatically, locally and over HTTP
- * **⋮ More → Find subtitles online** searches OpenSubtitles and others; in Settings → Subtitles the search can run by itself when your language is missing, and translate when nothing in it exists
- * A subtitle file opened from a file manager is applied to the last video. 📺 On Android TV this is the way to bring your own file: open the video, go back, then open the subtitle file
-
-### How do I change subtitle font, size or color?
-
-**Settings → Subtitles → Appearance**, with a live preview. Long pressing the subtitle button in the player takes you straight there.
-
-### How do I open a streaming link?
-
-**Open link** — in the browser's ⋮ menu, on the TV start page and in the player's ⋮ More. A link on the clipboard is filled in for you. The player is also registered for compatible links, so tapping one in another app should offer it, and sharing a selected URL works as well.
-
-### Are there any media formats it CANNOT play?
-
-ExoPlayer does not handle some older formats such as WMV or [Theora](https://github.com/google/ExoPlayer/issues/4970), Android has no ProRes decoder, and most devices cannot decode [10-bit AVC](https://github.com/moneytoo/Player/issues/87#issuecomment-816228143). Audio-only playback is not a goal — this is a video player.
-
-### How do I get rid of the black bars?
-
-Pinch to zoom, or tap the resize button to cycle Fit → Crop → Fill → 16:9 → 4:3. A long press opens the full list of scaling modes. **Android TV**: long press resize to enter zoom mode, then zoom precisely with Up and Down.
-
-### Bluetooth audio is out of sync
-
-Pause and resume once. If a device is consistently off, Settings → Audio → Audio delay moves the sound against the picture.
-
-### Why does it ask for "Modify system settings"?
-
-The system folder picker, used when the app asks for access to a folder, always follows the current system orientation, even when the player sets its own. Granting `WRITE_SETTINGS` from the App info screen or via adb (`adb shell pm grant com.justplus.player android.permission.WRITE_SETTINGS`) lets the app temporarily enable Auto-rotate around it to partially work around [this imperfection](https://issuetracker.google.com/issues/141968218). Nothing else uses the permission, and the app works without it.
-
-### The orientation button does nothing
-
-Since Android 16 apps cannot [switch orientation](https://android-developers.googleblog.com/2025/01/orientation-and-resizability-changes-in-android-16.html) programmatically, but it can be re-enabled per app: open "Aspect ratio" in system Settings, find Just+ Player and switch it from "Full screen" to "App default".
-
-## Credits and licence
-
-Built on [Just (Video) Player](https://github.com/moneytoo/Player) by Marcel Dopita and on [AndroidX Media3](https://github.com/androidx/media). Translations come from upstream's [Weblate project](https://hosted.weblate.org/engage/just-player/). Released into the public domain under [the Unlicense](LICENSE), like upstream.
-
-Other open source Android video players worth knowing: [VLC](https://code.videolan.org/videolan/vlc-android), [mpv](https://github.com/mpv-android/mpv-android), [Next Player](https://github.com/anilbeesetti/nextplayer), [Fermata](https://github.com/AndreyPavlenko/Fermata), [Nova Video Player](https://github.com/nova-video-player/aos-AVP), [Kodi](https://github.com/xbmc/xbmc) — or a [longer list on IzzyOnDroid](https://android.izzysoft.de/applists/category/named/multimedia_video_player).
+Проект основан на [Just+ Player](https://github.com/just-plus-player/just-plus-player), [Just (Video) Player](https://github.com/moneytoo/Player) Марселя Допиты и [AndroidX Media3](https://github.com/androidx/media). Переводы взяты из [Weblate](https://hosted.weblate.org/engage/just-player/). Код проекта распространяется на условиях [Unlicense](LICENSE). У сторонних компонентов свои лицензии.
