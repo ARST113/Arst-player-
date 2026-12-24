@@ -8,7 +8,7 @@ import java.io.*;
 import java.util.*;
 import org.json.*;
 
-/** Files are read and written only through the user's document picker. */
+/** Typed backup shared by document export and temporary device transfers. */
 final class SettingsBackup {
     private static final int LIMIT=4*1024*1024;
     private static final String[] GROUPS={"settings","library","favorites","network_places","indexers","more_menu"};
@@ -38,8 +38,16 @@ final class SettingsBackup {
     private static boolean secret(String group,String key) {
         return (group.equals("network_places")||group.equals("indexers"))&&key.startsWith("secret");
     }
-    private static boolean include(int i,boolean[] selected) { return selected[i<=1||i==5?0:i==2?1:2]; }
-    void save(Uri uri,char[] pass,boolean[] selected) throws Exception {
+    static final String[] SECTIONS={"Настройки плеера","Избранное","Сетевые папки и индексаторы с паролями",
+            "Настройки устройства (звук, экран и декодеры)"};
+    private static boolean include(int i,boolean[] selected) {
+        if(i==0) return selected[0]||selected[3];
+        return selected[i==1||i==5?0:i==2?1:2];
+    }
+    static boolean hardware(String name) {
+        return name.toLowerCase(Locale.ROOT).matches(".*(passthrough|decoder|framerate|tunnel|audiosync|dolby|hdr|ac3|surround|refresh|audiodevice|hardware).*");
+    }
+    byte[] encode(char[] pass,boolean[] selected) throws Exception {
         JSONObject root=new JSONObject();
         for(int i=0;i<GROUPS.length;i++) if(include(i,selected)) {
             String group=GROUPS[i];
@@ -47,6 +55,7 @@ final class SettingsBackup {
             for(Map.Entry<String,?> entry:prefs(group).getAll().entrySet()) {
                 String key=entry.getKey();
                 if(!allow(group,key)) continue;
+                if(i==0 && !selected[hardware(key)?3:0]) continue;
                 Object v=entry.getValue();
                 if(secret(group,key)) {
                     String plain=NetworkPlaces.decrypt((String)v);
@@ -60,6 +69,10 @@ final class SettingsBackup {
         }
         byte[] data=BackupEnvelope.seal(root.toString().getBytes("UTF-8"),pass);
         if(data.length>LIMIT) throw new IOException();
+        return data;
+    }
+    void save(Uri uri,char[] pass,boolean[] selected) throws Exception {
+        byte[] data=encode(pass,selected);
         try(OutputStream stream=app.getContentResolver().openOutputStream(uri,"wt")) {
             if(stream==null) throw new IOException();
             stream.write(data);
@@ -75,7 +88,10 @@ final class SettingsBackup {
                 data.write(buf,0,n);
             }
         }
-        JSONObject root=new JSONObject(new String(BackupEnvelope.open(data.toByteArray(),pass),"UTF-8"));
+        restore(BackupEnvelope.open(data.toByteArray(),pass),selected);
+    }
+    void restore(byte[] data,boolean[] selected) throws Exception {
+        JSONObject root=new JSONObject(new String(data,"UTF-8"));
         List<SharedPreferences.Editor> edits=new ArrayList<>();
         for(int i=0;i<GROUPS.length;i++) if(include(i,selected)) {
             String group=GROUPS[i];
@@ -88,6 +104,7 @@ final class SettingsBackup {
             while(keys.hasNext()) {
                 String key=keys.next();
                 if(!allow(group,key)) continue;
+                if(i==0 && !selected[hardware(key)?3:0]) continue;
                 JSONArray v=map.getJSONArray(key);
                 String type=v.getString(0);
                 Object old=previous.get(key);

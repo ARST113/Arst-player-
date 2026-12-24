@@ -427,10 +427,15 @@ public class SettingsActivity extends AppCompatActivity
                 uri->{ if(uri!=null) backupOptions(uri,true); });
         private void transfer() {
             new androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("Перенос настроек")
-                .setItems(new String[]{"Создать защищённый файл","Восстановить из файла"},(d,i)->{
+                .setItems(new String[]{"Создать защищённый файл","Восстановить из файла","Создать код в локальной сети","Ввести код"},(d,i)->{
                     try {
                         if(i==0) createBackup.launch("ARX-settings.arx");
-                        else readBackup.launch(new String[]{"*/*"});
+                        else if(i==1) readBackup.launch(new String[]{"*/*"});
+                        else {
+                            java.util.Set<String> allowed=new java.util.HashSet<>();
+                            backupKeys(getPreferenceScreen(),allowed);
+                            TransferPanel.start(requireActivity(),new SettingsBackup(requireContext(),allowed),i==3);
+                        }
                     } catch(android.content.ActivityNotFoundException e) {
                         android.widget.Toast.makeText(requireContext(),"Установите системный файловый менеджер",
                                 android.widget.Toast.LENGTH_LONG).show();
@@ -449,16 +454,16 @@ public class SettingsActivity extends AppCompatActivity
             android.widget.EditText password=new android.widget.EditText(host);
             password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
             password.setHint("Пароль от 10 символов");
-            boolean[] selected={true,false,false};
+            boolean[] selected={true,false,false,false};
             androidx.appcompat.app.AlertDialog dialog=new androidx.appcompat.app.AlertDialog.Builder(host)
                 .setTitle(load?"Заменить выбранные данные из файла?":"Что сохранить в файле?")
-                .setMultiChoiceItems(new String[]{"Настройки плеера","Избранное","Сетевые папки и индексаторы с паролями"},
+                .setMultiChoiceItems(SettingsBackup.SECTIONS,
                     selected,(d,i,value)->selected[i]=value)
                 .setView(password).setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(load?"Восстановить":"Сохранить",null).show();
             dialog.getButton(-1).setOnClickListener(v->{
                 if(password.length()<10) { password.setError("Нужно хотя бы 10 символов"); return; }
-                if(!selected[0]&&!selected[1]&&!selected[2]) { password.setError("Выберите данные"); return; }
+                if(!selected[0]&&!selected[1]&&!selected[2]&&!selected[3]) { password.setError("Выберите данные"); return; }
                 char[] pass=new char[password.length()];
                 password.getText().getChars(0,pass.length,pass,0);
                 password.setText("");

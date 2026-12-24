@@ -115,4 +115,31 @@ public class Java2222Test {
         assertEquals(-1.25,SubtitleSync.offset(9000,10250000),.0001);
         assertEquals(0,SubtitleSync.offset(12000,12000000),.0001);
     }
+    @Test public void deviceSettingsAreOptional() {
+        assertTrue(SettingsBackup.hardware("arxFrameRateMode"));
+        assertTrue(SettingsBackup.hardware("audioPassthrough"));
+        assertTrue(SettingsBackup.hardware("decoderPriority"));
+        assertFalse(SettingsBackup.hardware("subtitleTextColor"));
+    }
+    @Test(timeout=10000) public void localTransferRequiresTicket() throws Exception {
+        java.net.InetAddress loop=java.net.InetAddress.getByName("127.0.0.1");
+        byte[] bytes=new byte[512];
+        new java.security.SecureRandom().nextBytes(bytes);
+        try(LocalTransfer transfer=new LocalTransfer(loop,new byte[16],bytes)) {
+            String code=transfer.code();
+            assertTrue(code.matches("ARX1-[A-Za-z0-9_-]{46}"));
+            byte[] data=Base64.getUrlDecoder().decode(code.substring(5));
+            int port=java.nio.ByteBuffer.wrap(data,4,2).getShort() & 65535;
+            java.util.concurrent.FutureTask<Boolean> sender=new java.util.concurrent.FutureTask<>(()->{transfer.send();return true;});
+            new Thread(sender).start();
+            data[6]^=1;
+            try {
+                LocalTransfer.read(loop,port,data);
+                fail("Invalid ticket accepted");
+            } catch(IOException expected) { }
+            data[6]^=1;
+            assertArrayEquals(bytes,LocalTransfer.read(loop,port,data));
+            assertTrue(sender.get());
+        }
+    }
 }
