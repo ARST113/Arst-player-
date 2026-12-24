@@ -1,7 +1,7 @@
 name: ARX Java 2.22.2
 on:
   push:
-    branches: [arx/java-2.22.2]
+    branches: [arx/java-2.22.2, arx/java-2.22.2-astra]
   workflow_dispatch:
 permissions:
   contents: read

@@ -67,7 +67,8 @@ final class SettingsTools {
             public void onTextChanged(CharSequence s,int start,int before,int count) {
                 rows.setNotifyOnChange(false);
                 rows.clear();
-                for(Entry item:all) if(ReleaseSearch.matches(item.label,s.toString())) rows.add(item);
+                TextSearch filter=TextSearch.query(s);
+                for(Entry item:all) if(filter.matches(item.label)) rows.add(item);
                 rows.notifyDataSetChanged();
             }
         });

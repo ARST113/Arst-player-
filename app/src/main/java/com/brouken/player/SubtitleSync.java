@@ -60,12 +60,12 @@ final class SubtitleSync {
         ArrayAdapter<Line> rows=new ArrayAdapter<>(host,android.R.layout.simple_list_item_1,new ArrayList<Line>());
         list.setAdapter(rows);
         Runnable refresh=()->{
-            String query=search.getText().toString();
+            TextSearch query=TextSearch.query(search.getText());
             int nearest=0;
             rows.setNotifyOnChange(false);
             rows.clear();
             for(Line line:all) {
-                if(Math.abs(offset(pos,line.start))>180 || (!query.isEmpty()&&!ReleaseSearch.matches(line.text,query))) continue;
+                if(Math.abs(offset(pos,line.start))>180 || !query.matches(line.text)) continue;
                 if(line.start<=pos*1000L) nearest=rows.getCount();
                 rows.add(line);
             }

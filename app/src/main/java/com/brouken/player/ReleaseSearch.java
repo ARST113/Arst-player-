@@ -47,10 +47,7 @@ final class ReleaseSearch {
         return (long)value;
     }
     static boolean matches(String title, String words) {
-        String normalized = title.toLowerCase(Locale.ROOT).replace('ё','е');
-        for (String part : words.toLowerCase(Locale.ROOT).replace('ё','е').trim().split("\\s+"))
-            if (!normalized.contains(part)) return false;
-        return true;
+        return TextSearch.query(words).matches(title);
     }
     private static String value(JSONObject obj, String... names) {
         for (String name : names) {
